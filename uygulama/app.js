@@ -835,16 +835,16 @@
 
   /* Her ekranın üstünde: kim giriş yapmış ve çıkış. Yalnız web adresinden açılınca. */
   function cizHesapCubugu() {
-    var ev = !veri.profil ? '' : '<button class="ana-sayfa" data-is="ana-sayfa" data-f="cubuk-ana"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 10v10h4.5v-6h4v6h4.5V10"/></svg>Ana sayfa</button>';
     $('#hesap-cubugu').innerHTML = kullanici
-      ? ev + '<span>' + kullanici + '</span><button class="cerceve" data-is="cikis" data-f="cubuk-cikis">Çıkış yap</button>'
-      : misafir ? ev + '<span>Kayıtsız kullanım</span>' : '';
+      ? '<span>' + kullanici + '</span><button class="cerceve" data-is="cikis" data-f="cubuk-cikis">Çıkış yap</button>'
+      : misafir ? '<span>Kayıtsız kullanım</span>' : '';
   }
 
   function ciz() {
     cizHesapCubugu();
     if (hesapli && !kullanici && !misafir) {
       $('#menu').hidden = true;
+      $('.logo-ust').hidden = true;
       $('#uyarilar').innerHTML = '';
       G.ciz(ekranEl, 'giris', girisBasarili, misafirDevam);
       return;
@@ -852,6 +852,7 @@
     var odak = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.f : null;
     var kurulum = !veri.profil || ekran === 'kurulum';
     $('#menu').hidden = kurulum;
+    $('.logo-ust').hidden = kurulum;
     Array.prototype.forEach.call(document.querySelectorAll('#menu [data-ekran]'), function (b) {
       if (b.dataset.ekran === ekran) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
@@ -871,6 +872,11 @@
     ciz();
     window.scrollTo(0, 0);
   }
+
+  // Logo ve uygulama adı ana sayfaya (Bugün) götürür.
+  Array.prototype.forEach.call(document.querySelectorAll('.logo'), function (b) {
+    b.addEventListener('click', function () { git('bugun'); });
+  });
 
   $('#menu').addEventListener('click', function (e) {
     var b = e.target.closest('[data-ekran]');
@@ -902,7 +908,6 @@
       case 'herseyi-sil': herseyiSil(); break;
       case 'cikis': cikisYap(); break;
       case 'giris-ac': girisEkraninaDon(); break;
-      case 'ana-sayfa': git('bugun'); break;
       case 'kod': kodIste(); break;
     }
   });

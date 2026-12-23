@@ -13,10 +13,7 @@
 <body>
 <div class="kabuk">
   <nav id="menu" class="menu" aria-label="Ana menü" hidden>
-    <div class="logo">
-      <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="18" fill="#FFD24A"></circle><path d="M0 20a18 18 0 0 0 36 0z" fill="#19C9B5"></path></svg>
-      <span>Kaza Namaz Takibi</span>
-    </div>
+    <button type="button" class="logo logo-yan" title="Ana sayfaya git"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="18" fill="#FFD24A"></circle><path d="M0 20a18 18 0 0 0 36 0z" fill="#19C9B5"></path></svg><span>Kaza Namaz Takibi</span></button>
     <div class="menu-ogeler">
       <button data-ekran="bugun">Bugün</button>
       <button data-ekran="gecmis">Geçmiş</button>
@@ -26,7 +23,10 @@
   </nav>
   <main>
     <div class="icerik">
-      <div id="hesap-cubugu" class="hesap-cubugu"></div>
+      <div class="ust">
+        <button type="button" class="logo logo-ust" title="Ana sayfaya git" hidden><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="18" fill="#FFD24A"></circle><path d="M0 20a18 18 0 0 0 36 0z" fill="#19C9B5"></path></svg><span>Kaza Namaz Takibi</span></button>
+        <div id="hesap-cubugu" class="hesap-cubugu"></div>
+      </div>
       <div id="uyarilar"></div>
       <div id="ekran"></div>
     </div>
