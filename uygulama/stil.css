@@ -66,6 +66,7 @@ main { flex: 1; min-width: 0; padding: 32px clamp(16px, 3vw, 40px) 48px; }
 .v-sabah { background: #FFE0B8; } .v-ogle { background: #8FD3FF; } .v-ikindi { background: #FFD24A; }
 .v-aksam { background: #FF9A87; } .v-yatsi { background: #C3BEFF; } .v-vitir { background: #7FE3D6; }
 
+.yeniden { align-self: center; min-height: 48px; }
 .giris-alani { display: flex; flex-direction: column; gap: 14px; }
 .satir { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .alan { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; font-weight: 900; }

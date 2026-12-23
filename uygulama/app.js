@@ -385,6 +385,8 @@
           '<text x="78" y="103" text-anchor="middle" font-size="14" font-weight="700" fill="#12343B">/ ' + sayi(p.hedef) + ' rekat</text>' +
         '</svg><div>' + (bugunku >= p.hedef ? 'Hedef tamam!' : 'Bugünkü hedefin') + '</div></div></section>' +
 
+      '<button class="cerceve yeniden" data-is="kurulum" data-f="yeniden">↻ Borcumu yeniden hesapla</button>' +
+
       '<section class="giris-alani" aria-label="Rekat girişi">' +
         '<h2>Ne girmek istiyorsun?</h2>' +
         '<div class="secim" role="group" aria-label="Giriş türü">' +
