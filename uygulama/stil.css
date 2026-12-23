@@ -152,10 +152,10 @@ button:disabled { opacity: .6; cursor: wait; }
 .ayrac { text-align: center; font-weight: 900; color: var(--soluk); margin: -4px 0; }
 .kod { font-family: Consolas, monospace; font-size: clamp(18px, 5.5vw, 26px); font-weight: 700; text-align: center; padding: 14px; border-radius: 14px; background: var(--cizgi); user-select: all; }
 
-.ust { display: flex; align-items: center; gap: 12px; }
-.hesap-cubugu { flex: 1; min-width: 0; display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-bottom: 16px; color: var(--soluk); }
+.ust { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
+.hesap-cubugu { flex: 1 1 auto; max-width: 100%; flex-wrap: wrap; display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-bottom: 16px; color: var(--soluk); }
 .hesap-cubugu:empty { display: none; }
-.hesap-cubugu span { text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.hesap-cubugu span { text-align: right; max-width: 100%; overflow-wrap: anywhere; }
 .hesap-cubugu button { flex: none; min-height: 44px; color: var(--lacivert); }
 
 .secim { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -170,7 +170,7 @@ button:disabled { opacity: .6; cursor: wait; }
   main { padding: 20px 16px 28px; }
   .menu { order: 2; position: sticky; bottom: 0; flex: 0 0 auto; padding: 8px; box-shadow: 0 -2px 8px rgba(18, 52, 59, .08); }
   .logo-yan { display: none; }
-  .logo-ust:not([hidden]) { display: flex; margin-bottom: 16px; padding: 0; gap: 8px; font-size: 16px; flex: none; max-width: 55%; }
+  .logo-ust:not([hidden]) { display: flex; margin-bottom: 12px; padding: 0; gap: 8px; font-size: 16px; flex: 1 0 100%; }
   .menu-ogeler { flex-direction: row; }
   .menu-ogeler button { flex: 1; text-align: center; padding: 0 2px; font-size: 14px; }
   .kahraman { padding: 24px 20px; }
