@@ -838,7 +838,7 @@
     var ev = !veri.profil ? '' : '<button class="ana-sayfa" data-is="ana-sayfa" data-f="cubuk-ana"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 10v10h4.5v-6h4v6h4.5V10"/></svg>Ana sayfa</button>';
     $('#hesap-cubugu').innerHTML = kullanici
       ? ev + '<span>' + kullanici + '</span><button class="cerceve" data-is="cikis" data-f="cubuk-cikis">Çıkış yap</button>'
-      : misafir ? ev + '<span>Kayıtsız kullanım</span><button class="cerceve" data-is="giris-ac" data-f="cubuk-giris">Giriş yap / Hesap aç</button>' : '';
+      : misafir ? ev + '<span>Kayıtsız kullanım</span>' : '';
   }
 
   function ciz() {
