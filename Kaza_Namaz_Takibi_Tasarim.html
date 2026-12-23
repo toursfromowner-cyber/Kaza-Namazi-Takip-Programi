@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Kaza Namaz Takibi</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap">
+<style>
+body{margin:0;background:#F6FDFB}
+a{color:#0B6B61}a:hover{color:#12343B}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #12343B;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: stretch; background: #F6FDFB; color: #12343B; font-family: Nunito, system-ui, sans-serif; font-size: 16px; line-height: 1.45">
+
+<sc-if value="{{ yanMenu }}" hint-placeholder-val="{{ true }}">
+<nav aria-label="Ana menü" style="flex: 1 1 224px; box-sizing: border-box; padding: 32px 16px; background: #FFFFFF; display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; align-items: center; gap: 12px; padding: 0 12px">
+<svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true" style="flex-shrink: 0"><circle cx="18" cy="18" r="18" fill="#FFD24A"></circle><path d="M0 20a18 18 0 0 0 36 0z" fill="#19C9B5"></path></svg>
+<div style="font-weight: 900; font-size: 18px; line-height: 1.15">Kaza Namaz Takibi</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{ nav }}" as="n" hint-placeholder-count="4">
+<button onClick="{{ n.go }}" aria-current="{{ n.current }}" style="border: 0; border-radius: 14px; min-height: 48px; padding: 0 16px; text-align: left; font-weight: 800; background: {{ n.bg }}">{{ n.label }}</button>
+</sc-for>
+</div>
+<button onClick="{{ goSetup }}" style="margin-top: auto; border: 0; background: transparent; min-height: 44px; padding: 0 16px; text-align: left; font-weight: 700; color: #47656B">Kurulum ekranını gör</button>
+</nav>
+</sc-if>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: {{ mainPad }}">
+<div style="max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+
+<sc-if value="{{ isBugun }}" hint-placeholder-val="{{ true }}">
+<header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px">
+<h1 style="margin: 0; font-size: 28px; font-weight: 900">Bugün</h1>
+<div style="font-weight: 700; color: #47656B">5 Mart 2027, Cuma</div>
+</header>
+
+<section aria-label="Kalan borç" style="background: #19C9B5; border-radius: 28px; padding: {{ heroPad }}; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 40px">
+<div style="flex: 1 1 300px; min-width: 0">
+<div style="font-weight: 800; font-size: 18px">Kalan kaza borcun</div>
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px">
+<span aria-live="polite" style="font-weight: 900; font-size: {{ bigSize }}; line-height: 1.05; letter-spacing: -0.03em; font-variant-numeric: tabular-nums">{{ kalan }}</span>
+<span style="font-weight: 800; font-size: 26px">rekat</span>
+</div>
+<div style="margin-top: 16px; height: 12px; border-radius: 6px; background: #F6FDFB; overflow: hidden"><div style="height: 12px; border-radius: 6px; background: #12343B; width: {{ yuzdeW }}"></div></div>
+<div style="margin-top: 10px; font-weight: 700">{{ kilinan }} rekat kıldın, borcunun {{ yuzde }} kadarı bitti.</div>
+<div style="font-weight: 700">Günde {{ hedef }} rekatla tahmini bitiş: {{ bitis }}</div>
+</div>
+<div style="display: flex; flex-direction: {{ ringDir }}; align-items: center; gap: 8px 16px">
+<svg width="{{ ringW }}" height="{{ ringW }}" viewBox="0 0 156 156" role="img" aria-label="Bugünkü hedefin ilerlemesi">
+<circle cx="78" cy="78" r="64" fill="none" stroke="#F6FDFB" stroke-width="16"></circle>
+<circle cx="78" cy="78" r="64" fill="none" stroke="#FFD24A" stroke-width="16" stroke-linecap="round" stroke-dasharray="{{ ring }}" transform="rotate(-90 78 78)"></circle>
+<text x="78" y="82" text-anchor="middle" font-size="36" font-weight="900" fill="#12343B">{{ bugun }}</text>
+<text x="78" y="103" text-anchor="middle" font-size="14" font-weight="700" fill="#12343B">/ {{ hedef }} rekat</text>
+</svg>
+<div style="font-weight: 800">Bugünkü hedefin</div>
+</div>
+</section>
+
+<section aria-label="Rekat girişi" style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<h2 style="margin: 0; font-size: 22px; font-weight: 900">{{ girisBaslik }}</h2>
+<div role="group" aria-label="Giriş türü" style="display: flex; background: #DDF5F1; border-radius: 16px; padding: 4px">
+<button onClick="{{ modKildim }}" aria-pressed="{{ kildimP }}" style="border: 0; border-radius: 12px; min-height: 44px; padding: 0 18px; font-weight: 800; background: {{ kildimBg }}">Kıldım</button>
+<button onClick="{{ modKacan }}" aria-pressed="{{ kacanP }}" style="border: 0; border-radius: 12px; min-height: 44px; padding: 0 18px; font-weight: 800; background: {{ kacanBg }}">Bugün kılamadım</button>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax({{ tileMin }}, 1fr)); gap: 12px">
+<sc-for list="{{ vakitler }}" as="v" hint-placeholder-count="6">
+<button onClick="{{ v.ekle }}" style="border: 0; border-radius: 20px; min-height: 132px; padding: 16px; text-align: left; display: flex; flex-direction: column; justify-content: space-between; background: {{ v.renk }}">
+<span style="font-weight: 900; font-size: 20px">{{ v.ad }}</span>
+<span style="display: flex; flex-direction: column">
+<span style="font-weight: 900; font-size: 30px; line-height: 1.1">{{ v.isaret }}{{ v.rekat }}</span>
+<span style="font-weight: 700; font-size: 14px">{{ v.alt }}</span>
+</span>
+</button>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; min-height: 52px">
+<label style="font-weight: 800" for="serbest">Rekatı kendim yazayım</label>
+<div style="display: flex; gap: 8px">
+<input id="serbest" inputmode="numeric" value="{{ serbest }}" onChange="{{ serbestYaz }}" style="width: 88px; box-sizing: border-box; height: 48px; border: 2px solid #12343B; border-radius: 14px; padding: 0 14px; font-weight: 800; background: #FFFFFF">
+<button onClick="{{ serbestEkle }}" style="border: 0; border-radius: 14px; min-height: 48px; padding: 0 22px; font-weight: 800; background: #12343B; color: #FFFFFF">Ekle</button>
+</div>
+<sc-if value="{{ sonVar }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-weight: 700"><span>{{ sonMesaj }}</span><button onClick="{{ geriAl }}" style="border: 0; background: transparent; min-height: 44px; padding: 0 8px; font-weight: 900; text-decoration: underline">Geri al</button></div>
+</sc-if>
+</div>
+</section>
+
+<section aria-label="Özel gün" style="background: #FFD9D2; border-radius: 24px; padding: 22px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px">
+<div style="flex: 1 1 260px">
+<h2 style="margin: 0; font-size: 22px; font-weight: 900">Bu gece Kadir Gecesi</h2>
+<div style="font-weight: 700">Bugün girdiğin rekatlar borcundan düşer, Kadir Gecesi 2027 olarak da listelenir.</div>
+</div>
+<div style="display: flex; gap: 28px">
+<div><div style="font-weight: 900; font-size: 30px; line-height: 1.1">{{ bugun }}</div><div style="font-weight: 700; font-size: 14px">rekat, 2027</div></div>
+<div><div style="font-weight: 900; font-size: 30px; line-height: 1.1">36</div><div style="font-weight: 700; font-size: 14px">rekat, 2026</div></div>
+</div>
+<button onClick="{{ goOzel }}" style="border: 0; border-radius: 14px; min-height: 48px; padding: 0 20px; font-weight: 800; background: #FF7A66">Özel günlerime bak</button>
+</section>
+</sc-if>
+
+<sc-if value="{{ isGecmis }}" hint-placeholder-val="{{ false }}">
+<header><h1 style="margin: 0; font-size: 28px; font-weight: 900">Geçmiş</h1><div style="font-weight: 700; color: #47656B">Yanlış girdiğin kaydı buradan düzeltebilirsin; kalan borç kendiliğinden güncellenir.</div></header>
+<section aria-label="Aylık toplamlar" style="background: #8FD3FF; border-radius: 28px; padding: 24px">
+<h2 style="margin: 0 0 16px; font-size: 20px; font-weight: 900">Son altı ayda kıldığın rekat</h2>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; align-items: end; height: 220px">
+<sc-for list="{{ aylar }}" as="a" hint-placeholder-count="6">
+<div style="display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 220px"><span style="font-weight: 900">{{ a.r }}</span><div style="width: 100%; max-width: 84px; border-radius: 12px; height: {{ a.h }}; background: {{ a.c }}"></div><span style="font-weight: 700; font-size: 14px">{{ a.ad }}</span></div>
+</sc-for>
+</div>
+</section>
+<section aria-label="Günlük kayıtlar" style="background: #FFFFFF; border-radius: 28px; padding: 8px 24px">
+<sc-for list="{{ gunler }}" as="g" hint-placeholder-count="5">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; padding: 16px 0; border-bottom: {{ g.line }}">
+<div style="flex: 1 1 150px; font-weight: 900">{{ g.gun }}</div>
+<div style="flex: 3 1 240px; font-weight: 700; color: #47656B">{{ g.detay }}</div>
+<div style="font-weight: 900; font-size: 20px; min-width: 88px">{{ g.r }} rekat</div>
+<button style="border: 2px solid #BFE6E0; background: #FFFFFF; border-radius: 12px; min-height: 44px; padding: 0 16px; font-weight: 800">Düzenle</button>
+</div>
+</sc-for>
+</section>
+</sc-if>
+
+<sc-if value="{{ isOzel }}" hint-placeholder-val="{{ false }}">
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<h1 style="margin: 0; font-size: 28px; font-weight: 900">Özel Günler</h1>
+<div role="group" aria-label="Yıl" style="display: flex; background: #FFE4DF; border-radius: 16px; padding: 4px">
+<sc-for list="{{ yillar }}" as="y" hint-placeholder-count="2">
+<button onClick="{{ y.sec }}" aria-pressed="{{ y.p }}" style="border: 0; border-radius: 12px; min-height: 44px; padding: 0 22px; font-weight: 900; background: {{ y.bg }}">{{ y.y }}</button>
+</sc-for>
+</div>
+</header>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px">
+<section aria-label="Yılın özel günleri" style="flex: 3 1 420px; min-width: 0; background: #FFFFFF; border-radius: 28px; padding: {{ listPad }}">
+<sc-for list="{{ ozel }}" as="o" hint-placeholder-count="10">
+<button onClick="{{ o.sec }}" aria-pressed="{{ o.p }}" style="width: 100%; box-sizing: border-box; border: 0; border-radius: 16px; min-height: 60px; padding: 8px 14px; display: flex; align-items: center; gap: 14px; text-align: left; background: {{ o.bg }}">
+<span style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column"><span style="font-weight: 900">{{ o.ad }}</span><span style="font-weight: 700; font-size: 14px; color: #3E5A60">{{ o.tarih }}</span></span>
+<span style="font-weight: 900; font-size: {{ o.fs }}; text-align: right">{{ o.deger }}</span>
+</button>
+</sc-for>
+</section>
+<div style="flex: 2 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+<section aria-label="Yıl toplamı" style="background: #FF7A66; border-radius: 28px; padding: 24px">
+<div style="font-weight: 800">{{ yil }} özel günlerinde</div>
+<div style="font-weight: 900; font-size: 64px; line-height: 1.1">{{ yilToplam }}</div>
+<div style="font-weight: 800">rekat kıldın. Bunlar genel borcundan da düştü.</div>
+</section>
+<section aria-label="Yıllara göre karşılaştırma" style="background: #FFE4DF; border-radius: 28px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 20px; font-weight: 900">Yıllara göre {{ secAd }}</h2>
+<sc-for list="{{ kiyas }}" as="k" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 12px"><span style="width: 44px; font-weight: 800">{{ k.y }}</span><span style="flex: 1; min-width: 0"><span style="display: block; height: 28px; border-radius: 10px; background: #FF7A66; width: {{ k.w }}"></span></span><span style="font-weight: 900; min-width: 76px; text-align: right">{{ k.t }}</span></div>
+</sc-for>
+</section>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isAyar }}" hint-placeholder-val="{{ false }}">
+<h1 style="margin: 0; font-size: 28px; font-weight: 900">Ayarlar</h1>
+<section style="background: #FFFFFF; border-radius: 28px; padding: 8px 24px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 20px 0; border-bottom: 2px solid #E3F4F1"><div style="flex: 1 1 280px"><h2 style="margin: 0; font-size: 18px; font-weight: 900">Günlük hedef</h2><div style="font-weight: 700; color: #47656B">Tahmini bitiş: {{ bitis }}</div></div>
+<div role="group" aria-label="Günlük hedef" style="display: flex; background: #DDF5F1; border-radius: 16px; padding: 4px"><sc-for list="{{ hedefler }}" as="h" hint-placeholder-count="3"><button onClick="{{ h.sec }}" aria-pressed="{{ h.p }}" style="border: 0; border-radius: 12px; min-height: 44px; padding: 0 20px; font-weight: 900; background: {{ h.bg }}">{{ h.n }}</button></sc-for></div></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 20px 0; border-bottom: 2px solid #E3F4F1"><div style="flex: 1 1 280px"><h2 style="margin: 0; font-size: 18px; font-weight: 900">Vitir namazı</h2><div style="font-weight: 700; color: #47656B">Açıkken günlük borç 20, kapalıyken 17 rekat hesaplanır.</div></div><button onClick="{{ vitirDegis }}" aria-pressed="{{ vitirP }}" style="border: 0; border-radius: 14px; min-height: 48px; min-width: 104px; font-weight: 900; background: {{ vitirBg }}">{{ vitirYazi }}</button></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 20px 0; border-bottom: 2px solid #E3F4F1"><div style="flex: 1 1 280px"><h2 style="margin: 0; font-size: 18px; font-weight: 900">Bilgilerim</h2><div style="font-weight: 700; color: #47656B">Doğum tarihi, ergenlik yaşı ve kıldığın dönemler</div></div><button onClick="{{ goSetup }}" style="border: 0; border-radius: 14px; min-height: 48px; padding: 0 22px; font-weight: 800; background: #8FD3FF">Düzelt</button></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 20px 0"><div style="flex: 1 1 280px"><h2 style="margin: 0; font-size: 18px; font-weight: 900">Yedek dosyası</h2><div style="font-weight: 700; color: #47656B">Kayıtların bu cihazda durur. Telefona geçerken bu dosyayı kullanırsın.</div></div><div style="display: flex; flex-wrap: wrap; gap: 8px"><button style="border: 0; border-radius: 14px; min-height: 48px; padding: 0 22px; font-weight: 800; background: #FFD24A">Yedek indir</button><button style="border: 2px solid #BFE6E0; border-radius: 14px; min-height: 48px; padding: 0 22px; font-weight: 800; background: #FFFFFF">Yedek yükle</button></div></div>
+</section>
+<section style="background: #FFE4DF; border-radius: 28px; padding: 20px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px"><div style="flex: 1 1 280px"><h2 style="margin: 0; font-size: 18px; font-weight: 900">Verilerimi sil</h2><div style="font-weight: 700">Bütün kayıtların kalıcı olarak silinir, geri alınamaz.</div></div><button style="border: 2px solid #12343B; border-radius: 14px; min-height: 48px; padding: 0 22px; font-weight: 800; background: transparent">Sil</button></section>
+</sc-if>
+
+<sc-if value="{{ isKurulum }}" hint-placeholder-val="{{ false }}">
+<header><h1 style="margin: 0; font-size: 34px; line-height: 1.15; font-weight: 900">Önce borcunu birlikte hesaplayalım</h1><div style="font-weight: 700; color: #47656B">Birkaç bilgi yeterli. Sonradan değiştirebilirsin.</div></header>
+<div style="display: flex; flex-wrap: wrap; align-items: stretch; gap: 24px">
+<section style="flex: 3 1 340px; min-width: 0; box-sizing: border-box; background: #FFFFFF; border-radius: 28px; padding: 24px; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="dogum" style="font-weight: 900">Doğum tarihin</label><input id="dogum" value="{{ dogum }}" onChange="{{ dogumYaz }}" placeholder="gg.aa.yyyy" style="height: 52px; box-sizing: border-box; width: 100%; max-width: 260px; border: 2px solid #12343B; border-radius: 14px; padding: 0 16px; font-weight: 800; background: #FFFFFF"></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="font-weight: 900">Cinsiyetin</div><div role="group" aria-label="Cinsiyet" style="display: flex; gap: 8px"><button onClick="{{ erkekSec }}" aria-pressed="{{ erkekP }}" style="border: 0; border-radius: 14px; min-height: 52px; padding: 0 28px; font-weight: 800; background: {{ erkekBg }}">Erkek</button><button onClick="{{ kadinSec }}" aria-pressed="{{ kadinP }}" style="border: 0; border-radius: 14px; min-height: 52px; padding: 0 28px; font-weight: 800; background: {{ kadinBg }}">Kadın</button></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="font-weight: 900">Ergenliğe girdiğin yaş</div><div role="group" aria-label="Ergenlik yaşı" style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ yaslar }}" as="y" hint-placeholder-count="4"><button onClick="{{ y.sec }}" aria-pressed="{{ y.p }}" style="border: 0; border-radius: 14px; min-width: 52px; min-height: 52px; padding: 0 14px; font-weight: 900; background: {{ y.bg }}">{{ y.n }}</button></sc-for></div><div style="font-weight: 700; font-size: 15px; color: #47656B">Bilmiyorsan {{ varsayilan }} seçili kalsın.</div></div>
+<sc-if value="{{ kadin }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-wrap: wrap; gap: 16px"><div style="display: flex; flex-direction: column; gap: 6px"><label for="adet" style="font-weight: 900">Âdet süren (gün)</label><input id="adet" inputmode="numeric" value="{{ adet }}" onChange="{{ adetYaz }}" style="height: 52px; width: 140px; box-sizing: border-box; border: 2px solid #12343B; border-radius: 14px; padding: 0 16px; font-weight: 800; background: #FFFFFF"></div><div style="display: flex; flex-direction: column; gap: 6px"><label for="dongu" style="font-weight: 900">Döngün (gün)</label><input id="dongu" inputmode="numeric" value="{{ dongu }}" onChange="{{ donguYaz }}" style="height: 52px; width: 140px; box-sizing: border-box; border: 2px solid #12343B; border-radius: 14px; padding: 0 16px; font-weight: 800; background: #FFFFFF"></div></div></sc-if>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="yil" style="font-weight: 900">Düzenli namaz kıldığın süre (gün)</label><input id="yil" inputmode="numeric" value="{{ kildigi }}" onChange="{{ kildigiYaz }}" style="height: 52px; width: 140px; box-sizing: border-box; border: 2px solid #12343B; border-radius: 14px; padding: 0 16px; font-weight: 800; background: #FFFFFF"><div style="font-weight: 700; font-size: 15px; color: #47656B">Bu günler borcundan düşülür. Yoksa 0 kalsın.</div></div>
+</section>
+<section aria-label="Hesap sonucu" style="flex: 2 1 300px; min-width: 0; box-sizing: border-box; background: #FFD24A; border-radius: 28px; padding: 28px; display: flex; flex-direction: column; gap: 20px">
+<div><div style="font-weight: 800; font-size: 18px">Tahmini kaza borcun</div><div aria-live="polite" style="font-weight: 900; font-size: 68px; line-height: 1.1; letter-spacing: -0.03em">{{ hBorc }}</div><div style="font-weight: 800; font-size: 20px">rekat</div></div>
+<div style="display: flex; flex-direction: column; gap: 8px; font-weight: 700">
+<div style="display: flex; justify-content: space-between; gap: 12px"><span>Geçen gün</span><b>{{ hGun }}</b></div>
+<div style="display: flex; justify-content: space-between; gap: 12px"><span>Muaf gün</span><b>{{ hMuaf }}</b></div>
+<div style="display: flex; justify-content: space-between; gap: 12px"><span>Kıldığın gün</span><b>{{ hKilinan }}</b></div>
+<div style="display: flex; justify-content: space-between; gap: 12px"><span>Günlük rekat</span><b>{{ gunluk }}</b></div>
+</div>
+<div style="font-weight: 700">Gözün korkmasın. Günde 40 rekatla {{ hYil }} yılda biter.</div>
+<button onClick="{{ goBugun }}" style="margin-top: auto; border: 0; border-radius: 16px; min-height: 56px; font-weight: 900; font-size: 18px; background: #12343B; color: #FFFFFF">Takibe başla</button>
+</section>
+</div>
+</sc-if>
+
+</div>
+</main>
+
+<sc-if value="{{ altMenu }}" hint-placeholder-val="{{ false }}">
+<nav aria-label="Ana menü" style="position: sticky; bottom: 0; flex: 1 1 100%; align-self: flex-end; box-sizing: border-box; padding: 8px; background: #FFFFFF; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px">
+<sc-for list="{{ nav }}" as="n" hint-placeholder-count="4"><button onClick="{{ n.go }}" aria-current="{{ n.current }}" style="border: 0; border-radius: 14px; min-height: 52px; padding: 0 2px; font-weight: 800; font-size: 13px; background: {{ n.bg }}">{{ n.label }}</button></sc-for>
+</nav>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"screen":{"editor":"enum","options":["bugun","gecmis","ozel","ayarlar","kurulum"],"default":"bugun"},"mobile":{"editor":"boolean","default":false},"$preview":{"width":1360,"height":920}}'>
+class Component extends DCLogic {
+  state = { screen: null, log: [], mod: 'kildim', serbest: '4', yil: 2027, sec: 'Kadir Gecesi', hedef: 40, vitir: true, dogum: '15.05.2000', kadin: false, yas: null, adet: '6', dongu: '28', kildigi: '0' };
+  renderVals() {
+    const s = this.state, set = (o) => this.setState(o);
+    const f = (n) => Math.round(n).toLocaleString('tr-TR');
+    const screen = s.screen || this.props.screen || 'bugun';
+    const mobile = this.props.mobile === true || this.props.mobile === 'true';
+    const go = (x) => () => set({ screen: x });
+    const num = (v) => Math.max(0, parseInt(v, 10) || 0);
+    const gunluk = s.vitir ? 20 : 17, DAY = 864e5;
+    const kil = s.log.filter((e) => e.t === 'kildim').reduce((a, e) => a + e.r, 0);
+    const kac = s.log.filter((e) => e.t === 'kacan').reduce((a, e) => a + e.r, 0);
+    const toplam = 4979 * gunluk + 36 + kac, kilinan = 7040 + kil, kalan = Math.max(0, toplam - kilinan), bugun = 24 + kil;
+    const oran = kilinan / toplam * 100;
+    const son = new Date(Date.UTC(2027, 2, 5) + Math.ceil(kalan / s.hedef) * DAY);
+    const AY = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+    const ekle = (ad, r) => () => { if (r > 0) set({ log: [...s.log, { ad, r, t: s.mod }] }); };
+    const kildim = s.mod === 'kildim';
+    const last = s.log[s.log.length - 1];
+    const C = 2 * Math.PI * 64;
+    const vak = [['Sabah', 2, '#FFE0B8'], ['Öğle', 4, '#8FD3FF'], ['İkindi', 4, '#FFD24A'], ['Akşam', 3, '#FF9A87'], ['Yatsı', 4, '#C3BEFF'], ['Vitir', 3, '#7FE3D6']].filter((v) => s.vitir || v[0] !== 'Vitir');
+    const OZ = {
+      2026: [['Miraç Kandili', '15 Ocak, Perşembe', 20], ['Berat Kandili', '2 Şubat, Pazartesi', 16], ['Ramazan başlangıcı', '19 Şubat, Perşembe', 24], ['Kadir Gecesi', '16 Mart, Pazartesi', 36], ['Ramazan Bayramı', '20–22 Mart', 12], ['Kurban Bayramı', '27–30 Mayıs', 20], ['Hicri yılbaşı', '16 Haziran, Salı', 4], ['Aşure Günü', '25 Haziran, Perşembe', 8], ['Mevlid Kandili', '24 Ağustos, Pazartesi', 20], ['Regaip Kandili', '10 Aralık, Perşembe', 40]],
+      2027: [['Miraç Kandili', '4 Ocak, Pazartesi', 20], ['Berat Kandili', '22 Ocak, Cuma', 28], ['Ramazan başlangıcı', '8 Şubat, Pazartesi', 24], ['Kadir Gecesi', '5 Mart, Cuma (bugün)', bugun], ['Ramazan Bayramı', '9–11 Mart', null], ['Kurban Bayramı', '16–19 Mayıs', null], ['Hicri yılbaşı', '6 Haziran, Pazar', null], ['Aşure Günü', '15 Haziran, Salı', null], ['Mevlid Kandili', '13 Ağustos, Cuma', null], ['Regaip Kandili', '2 Aralık, Perşembe', null], ['Miraç Kandili', '24 Aralık, Cuma', null]]
+    };
+    const kv = [2026, 2027].map((y) => { const g = OZ[y].find((o) => o[0] === s.sec); return [y, g ? g[2] : null]; });
+    const mx = Math.max(1, ...kv.map((k) => k[1] || 0));
+    const varsY = s.kadin ? 9 : 12, yas = s.yas || varsY;
+    const m = s.dogum.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+    const hGun = m ? Math.max(0, Math.round((Date.UTC(2026, 0, 1) - Date.UTC(+m[3] + yas, m[2] - 1, +m[1])) / DAY)) : 0;
+    const hMuaf = s.kadin && num(s.dongu) > 0 ? Math.min(hGun, Math.round(hGun * num(s.adet) / num(s.dongu))) : 0;
+    const hK = Math.min(num(s.kildigi), hGun - hMuaf), hB = (hGun - hMuaf - hK) * gunluk;
+    const on = '#19C9B5', off = '#E3F4F1';
+    const aylar = [['Eki', 480], ['Kas', 512], ['Ara', 540], ['Oca', 512], ['Şub', 584], ['Mar', 80 + bugun]];
+    return {
+      yanMenu: !mobile && screen !== 'kurulum', altMenu: mobile && screen !== 'kurulum', ringW: mobile ? 104 : 156, ringDir: mobile ? 'row' : 'column', mainPad: mobile ? '20px 16px 28px' : '32px clamp(16px, 3vw, 40px) 48px', heroPad: mobile ? '24px 20px' : '32px 36px', bigSize: mobile ? '70px' : 'clamp(72px, 9.5vw, 132px)', tileMin: mobile ? '100px' : '136px', listPad: mobile ? '8px' : '12px',
+      isBugun: screen === 'bugun', isGecmis: screen === 'gecmis', isOzel: screen === 'ozel', isAyar: screen === 'ayarlar', isKurulum: screen === 'kurulum',
+      nav: [['bugun', 'Bugün'], ['gecmis', 'Geçmiş'], ['ozel', 'Özel Günler'], ['ayarlar', 'Ayarlar']].map(([k, label]) => ({ label, go: go(k), current: screen === k ? 'page' : 'false', bg: screen === k ? '#A9EDE4' : 'transparent' })),
+      goSetup: go('kurulum'), goBugun: go('bugun'), goOzel: go('ozel'),
+      kalan: f(kalan), kilinan: f(kilinan), yuzde: '%' + oran.toFixed(1).replace('.', ','), yuzdeW: oran + '%', bitis: AY[son.getUTCMonth()] + ' ' + son.getUTCFullYear(), hedef: s.hedef, bugun, ring: (C * Math.min(1, bugun / s.hedef)) + ' ' + C,
+      girisBaslik: kildim ? 'Az önce ne kıldın?' : 'Hangi vakti kılamadın?',
+      modKildim: () => set({ mod: 'kildim' }), modKacan: () => set({ mod: 'kacan' }), kildimP: kildim ? 'true' : 'false', kacanP: kildim ? 'false' : 'true', kildimBg: kildim ? on : 'transparent', kacanBg: kildim ? 'transparent' : '#FF9A87',
+      vakitler: vak.map(([ad, r, renk]) => ({ ad, rekat: r, renk, isaret: kildim ? '−' : '+', alt: kildim ? 'rekat düş' : 'borca ekle', ekle: ekle(ad, r) })),
+      serbest: s.serbest, serbestYaz: (e) => set({ serbest: e.target.value }), serbestEkle: ekle('Serbest giriş', num(s.serbest)),
+      sonVar: !!last, sonMesaj: last ? (last.t === 'kildim' ? last.ad + ': ' + last.r + ' rekat daha tamam, eline sağlık.' : last.ad + ': ' + last.r + ' rekat borca eklendi.') : '', geriAl: () => set({ log: s.log.slice(0, -1) }),
+      aylar: aylar.map(([ad, r], i) => ({ ad, r, h: Math.round(r / 600 * 150) + 'px', c: i === 5 ? '#FFD24A' : '#FFFFFF' })),
+      gunler: [['5 Mart, bugün', 'Bir günlük kaza, 1 Öğle' + (kil ? ', yeni girişler' : ''), bugun], ['4 Mart Perşembe', 'Bir günlük kaza', 20], ['3 Mart Çarşamba', 'Bir günlük kaza, 1 İkindi', 24], ['2 Mart Salı', '2 Öğle, 2 İkindi', 16], ['1 Mart Pazartesi', 'Bir günlük kaza', 20]].map(([gun, detay, r], i) => ({ gun, detay, r, line: i < 4 ? '2px solid #E3F4F1' : '0' })),
+      yil: s.yil, yillar: [2026, 2027].map((y) => ({ y, sec: () => set({ yil: y }), p: y === s.yil ? 'true' : 'false', bg: y === s.yil ? '#FF7A66' : 'transparent' })),
+      ozel: OZ[s.yil].map(([ad, tarih, r]) => ({ ad, tarih, deger: r === null ? 'Henüz gelmedi' : r + ' rekat', fs: r === null ? '14px' : '20px', sec: () => set({ sec: ad }), p: ad === s.sec ? 'true' : 'false', bg: ad === s.sec ? '#FFE4DF' : 'transparent' })),
+      yilToplam: f(OZ[s.yil].reduce((a, o) => a + (o[2] || 0), 0)), secAd: s.sec, kiyas: kv.map(([y, r]) => ({ y, w: (r || 0) / mx * 100 + '%', t: r === null ? 'gelmedi' : r + ' rekat' })),
+      hedefler: [20, 40, 60].map((n) => ({ n, sec: () => set({ hedef: n }), p: n === s.hedef ? 'true' : 'false', bg: n === s.hedef ? on : 'transparent' })),
+      vitirDegis: () => set({ vitir: !s.vitir }), vitirP: s.vitir ? 'true' : 'false', vitirBg: s.vitir ? on : off, vitirYazi: s.vitir ? 'Açık' : 'Kapalı', gunluk,
+      dogum: s.dogum, dogumYaz: (e) => set({ dogum: e.target.value }), kadin: s.kadin, erkekSec: () => set({ kadin: false, yas: null }), kadinSec: () => set({ kadin: true, yas: null }), erkekP: s.kadin ? 'false' : 'true', kadinP: s.kadin ? 'true' : 'false', erkekBg: s.kadin ? off : on, kadinBg: s.kadin ? on : off,
+      yaslar: (s.kadin ? [9, 10, 11, 12, 13, 14, 15] : [12, 13, 14, 15]).map((n) => ({ n, sec: () => set({ yas: n }), p: n === yas ? 'true' : 'false', bg: n === yas ? on : off })), varsayilan: varsY,
+      adet: s.adet, adetYaz: (e) => set({ adet: e.target.value }), dongu: s.dongu, donguYaz: (e) => set({ dongu: e.target.value }), kildigi: s.kildigi, kildigiYaz: (e) => set({ kildigi: e.target.value }),
+      hBorc: f(hB), hGun: f(hGun), hMuaf: f(hMuaf), hKilinan: f(hK), hYil: (hB / 40 / 365.25).toFixed(1).replace('.', ',')
+    };
+  }
+}
+</script>
+</body>
+</html>

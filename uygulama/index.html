@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kaza Namaz Takibi</title>
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<div class="kabuk">
+  <nav id="menu" class="menu" aria-label="Ana menü" hidden>
+    <div class="logo">
+      <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="18" fill="#FFD24A"></circle><path d="M0 20a18 18 0 0 0 36 0z" fill="#19C9B5"></path></svg>
+      <span>Kaza Namaz Takibi</span>
+    </div>
+    <div class="menu-ogeler">
+      <button data-ekran="bugun">Bugün</button>
+      <button data-ekran="gecmis">Geçmiş</button>
+      <button data-ekran="ozel">Özel Günler</button>
+      <button data-ekran="ayarlar">Ayarlar</button>
+    </div>
+  </nav>
+  <main>
+    <div class="icerik">
+      <div id="uyarilar"></div>
+      <div id="ekran"></div>
+    </div>
+  </main>
+</div>
+<div id="duyuru" class="gizli" aria-live="polite"></div>
+<dialog id="pencere"></dialog>
+<noscript>Bu uygulama için tarayıcıda JavaScript açık olmalı.</noscript>
+<script src="hesap.js"></script>
+<script src="depo.js"></script>
+<script src="takvim.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
