@@ -837,7 +837,9 @@
   function cizHesapCubugu() {
     $('#hesap-cubugu').innerHTML = kullanici
       ? '<span>' + kullanici + '</span><button class="cerceve" data-is="cikis" data-f="cubuk-cikis">Çıkış yap</button>'
-      : misafir ? '<span>Kayıtsız kullanım</span>' : '';
+      : misafir ? '<span>Kayıtsız kullanım</span>' +
+        // Kurulum (hesaplama) ekranında hesaba geçiş düğmesi.
+        (!veri.profil || ekran === 'kurulum' ? '<button class="cerceve" data-is="giris-ac" data-f="cubuk-giris">Giriş yap / Hesap aç</button>' : '') : '';
   }
 
   function ciz() {
