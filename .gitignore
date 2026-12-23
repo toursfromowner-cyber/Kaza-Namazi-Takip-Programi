@@ -3,3 +3,5 @@
 __pycache__/
 *.log
 kaza-namaz-yedek-*.json
+.wrangler/
+node_modules/

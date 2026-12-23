@@ -1,0 +1,6 @@
+{
+  // Cloudflare'de yalnız uygulama klasöründeki dosyalar yayınlanır; sunucu kodu ve veritabanı yoktur.
+  "name": "kaza-namaz-takibi",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./uygulama" }
+}

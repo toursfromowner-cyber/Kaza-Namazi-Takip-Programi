@@ -71,8 +71,16 @@ input.kisa { width: 120px; }
 .hata { color: #9B1C0C; font-weight: 900; }
 .hata:empty { display: none; }
 
-.dokum { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-top: 16px; }
-.dokum b { display: block; font-size: 24px; font-weight: 900; }
+.dokum { width: 100%; border-collapse: collapse; margin-top: 12px; font-variant-numeric: tabular-nums; }
+.dokum th, .dokum td { padding: 12px 8px; text-align: right; border-bottom: 2px solid var(--cizgi); }
+.dokum th:first-child { text-align: left; }
+.dokum thead th { font-size: 14px; color: var(--soluk); padding-top: 0; }
+.dokum tbody th { font-weight: 800; }
+.dokum td { font-size: 18px; font-weight: 900; width: 26%; }
+.dokum td:last-child { color: var(--soluk); font-weight: 800; }
+.dokum tfoot th, .dokum tfoot td { border-bottom: 0; border-top: 3px solid var(--lacivert); font-weight: 900; font-size: 18px; color: var(--lacivert); }
+.nokta { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 10px; vertical-align: -1px; border: 2px solid var(--cizgi); }
+.nokta[class*="v-"] { border: 0; }
 
 .grafik { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; align-items: end; margin-top: 16px; }
 .sutun { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 210px; font-size: 14px; }

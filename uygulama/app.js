@@ -138,13 +138,17 @@
         '<small>' + (kildim ? 'rekat düş' : 'borca ekle') + '</small></span></button>';
     }).join('');
 
+    var satir = function (sinif, ad, vakit, rekat) {
+      return '<tr' + (sinif ? ' class="' + sinif + '"' : '') + '><th scope="row">' + ad + '</th><td>' + vakit + '</td><td>' + rekat + '</td></tr>';
+    };
     var dokum = H.VAKITLER.filter(function (v) { return v.kod in o.vakitKalan; }).map(function (v) {
       var r = Math.max(0, o.vakitKalan[v.kod]);
-      return '<div>' + v.ad + '<b>' + sayi(Math.ceil(r / v.rekat)) + ' vakit</b><span class="ipucu">' + sayi(r) + ' rekat</span></div>';
+      return satir('', '<span class="nokta v-' + v.kod + '"></span>' + v.ad, sayi(Math.ceil(r / v.rekat)), sayi(r));
     }).join('');
-    var serbestNot = '';
-    if (o.serbestKilinan) serbestNot += '<div>Serbest girişler: ' + sayi(o.serbestKilinan) + ' rekat kıldın. Belli bir vakte yazılmadı, yalnız genel toplamdan düşüldü.</div>';
-    if (o.serbestEklenen) serbestNot += '<div>Serbest eklenen: ' + sayi(o.serbestEklenen) + ' rekat.</div>';
+    var serbestNet = o.serbestEklenen - o.serbestKilinan;
+    if (o.serbestKilinan || o.serbestEklenen) {
+      dokum += satir('serbest', '<span class="nokta"></span>Serbest girişler', '—', (serbestNet < 0 ? '−' : '+') + sayi(Math.abs(serbestNet)));
+    }
 
     var son = sonId && veri.kayitlar.some(function (k) { return k.id === sonId; });
 
@@ -180,7 +184,9 @@
         (son ? '<div class="satir" role="status"><span>' + sonMesaj + '</span><button class="yazi-dugme" data-is="geri" data-f="geri">Geri al</button></div>' : '') +
       '</section>' + ozelKart() +
 
-      '<section class="kart"><h2>Vakitlere göre kalan</h2><div class="dokum">' + dokum + '</div>' + serbestNot + '</section>';
+      '<section class="kart dokum-kart"><h2>Vakitlere göre kalan</h2><table class="dokum"><thead><tr><th scope="col">Namaz</th><th scope="col">Vakit</th><th scope="col">Rekat</th></tr></thead>' +
+        '<tbody>' + dokum + '</tbody><tfoot>' + satir('', 'Toplam', '', sayi(o.kalan)) + '</tfoot></table>' +
+        (o.serbestKilinan || o.serbestEklenen ? '<p class="ipucu">Serbest girişler belli bir vakte yazılmaz, yalnız toplama işlenir.</p>' : '') + '</section>';
 
     animasyon(o, halka, bugunku);
 
@@ -666,4 +672,8 @@
 
   oku();
   ciz();
+
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
 })();
