@@ -67,6 +67,7 @@ main { flex: 1; min-width: 0; padding: 32px clamp(16px, 3vw, 40px) 48px; }
 .alan { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; font-weight: 900; }
 input, select { height: 48px; border: 2px solid var(--lacivert); border-radius: 14px; padding: 0 14px; font-weight: 800; background: #fff; max-width: 100%; }
 input.kisa { width: 120px; }
+.aciklama { font-weight: 700; font-size: 15px; background: var(--cizgi); border-radius: 14px; padding: 12px 14px; }
 .ipucu { font-weight: 700; font-size: 15px; color: var(--soluk); }
 .hata { color: #9B1C0C; font-weight: 900; }
 .hata:empty { display: none; }
@@ -142,6 +143,10 @@ dialog form { display: flex; flex-direction: column; gap: 16px; }
 .onay input { width: 22px; height: 22px; flex: none; accent-color: var(--lacivert); }
 summary { cursor: pointer; text-decoration: underline; font-weight: 900; }
 button:disabled { opacity: .6; cursor: wait; }
+
+.giris .misafir { gap: 8px; text-align: center; }
+.ayrac { text-align: center; font-weight: 900; color: var(--soluk); margin: -4px 0; }
+.kod { font-family: Consolas, monospace; font-size: clamp(18px, 5.5vw, 26px); font-weight: 700; text-align: center; padding: 14px; border-radius: 14px; background: var(--cizgi); user-select: all; }
 
 @media (max-width: 720px) {
   .kabuk { flex-direction: column; }

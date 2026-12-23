@@ -54,12 +54,13 @@ async function kayit(istek, db, g) {
   const eposta = String(g.eposta || '').trim().toLowerCase();
   if (eposta.length > 200 || !EPOSTA.test(eposta)) return hata('Geçerli bir e-posta adresi yaz.');
   if (!ANAHTAR.test(g.anahtar || '')) return hata('Şifre alınamadı.');
+  if (!ANAHTAR.test(g.kurtarma || '')) return hata('Kurtarma kodu oluşturulamadı.');
   if (g.riza !== true || g.yetiskin !== true) return hata('Hesap açmak için iki onay kutusunu da işaretlemelisin.');
   const tuz = rastgele();
   const simdi = new Date().toISOString();
   try {
-    const s = await db.prepare('INSERT INTO kullanici (kullanici_adi, eposta, tuz, ozet, olusturma, riza_tarihi) VALUES (?, ?, ?, ?, ?, ?)')
-      .bind(g.kullaniciAdi, eposta, tuz, await ozetle(tuz + g.anahtar), simdi, simdi).run();
+    const s = await db.prepare('INSERT INTO kullanici (kullanici_adi, eposta, tuz, ozet, kurtarma, olusturma, riza_tarihi) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .bind(g.kullaniciAdi, eposta, tuz, await ozetle(tuz + g.anahtar), await ozetle(tuz + g.kurtarma), simdi, simdi).run();
     return oturumAc(istek, db, s.meta.last_row_id, g.kullaniciAdi);
   } catch (e) {
     if (String(e).includes('UNIQUE')) return hata('Bu kullanıcı adı ya da e-posta kullanılıyor.', 409);
@@ -67,16 +68,55 @@ async function kayit(istek, db, g) {
   }
 }
 
+const kilitli = () => hata(`Çok fazla yanlış deneme. ${KILIT_DAKIKA} dakika sonra tekrar dene.`, 429);
+
+/* Yanlış şifre ve yanlış kurtarma kodu aynı sayaca yazılır. */
+async function hataSay(db, k) {
+  const n = k.hatali + 1;
+  await db.prepare('UPDATE kullanici SET hatali = ?, kilit = ? WHERE id = ?')
+    .bind(n >= EN_COK_HATA ? 0 : n, n >= EN_COK_HATA ? Date.now() + KILIT_DAKIKA * 60000 : 0, k.id).run();
+}
+
+/* Kurtarma koduyla yeni şifre. Kod bir kez kullanılır; yerine yenisi verilir ve açık oturumlar kapanır. */
+async function sifirla(istek, db, g) {
+  const yanlis = () => hata('Kullanıcı adı ya da kurtarma kodu yanlış.', 401);
+  if (!AD.test(g.kullaniciAdi || '') || ![g.anahtar, g.kurtarma, g.yeniKurtarma].every((x) => ANAHTAR.test(x || ''))) return yanlis();
+  const k = await db.prepare('SELECT * FROM kullanici WHERE kullanici_adi = ?').bind(g.kullaniciAdi).first();
+  if (!k) return yanlis();
+  if (k.kilit > Date.now()) return kilitli();
+  if (!k.kurtarma || (await ozetle(k.tuz + g.kurtarma)) !== k.kurtarma) {
+    await hataSay(db, k);
+    return yanlis();
+  }
+  await db.batch([
+    db.prepare('UPDATE kullanici SET ozet = ?, kurtarma = ?, hatali = 0, kilit = 0 WHERE id = ?')
+      .bind(await ozetle(k.tuz + g.anahtar), await ozetle(k.tuz + g.yeniKurtarma), k.id),
+    db.prepare('DELETE FROM oturum WHERE kullanici_id = ?').bind(k.id)
+  ]);
+  return oturumAc(istek, db, k.id, k.kullanici_adi);
+}
+
+/* Giriş yapmış kullanıcı şifresini doğrulayarak yeni kurtarma kodu alır. */
+async function kodYenile(db, oturum, g) {
+  if (!ANAHTAR.test(g.anahtar || '') || !ANAHTAR.test(g.yeniKurtarma || '')) return hata('Geçersiz istek.');
+  const k = await db.prepare('SELECT * FROM kullanici WHERE id = ?').bind(oturum.id).first();
+  if (k.kilit > Date.now()) return kilitli();
+  if ((await ozetle(k.tuz + g.anahtar)) !== k.ozet) {
+    await hataSay(db, k);
+    return hata('Şifre yanlış.', 403);
+  }
+  await db.prepare('UPDATE kullanici SET kurtarma = ?, hatali = 0 WHERE id = ?').bind(await ozetle(k.tuz + g.yeniKurtarma), k.id).run();
+  return yanit({});
+}
+
 async function giris(istek, db, g) {
   const yanlis = () => hata('Kullanıcı adı ya da şifre yanlış.', 401);
   if (!AD.test(g.kullaniciAdi || '') || !ANAHTAR.test(g.anahtar || '')) return yanlis();
   const k = await db.prepare('SELECT * FROM kullanici WHERE kullanici_adi = ?').bind(g.kullaniciAdi).first();
   if (!k) return yanlis();
-  if (k.kilit > Date.now()) return hata(`Çok fazla yanlış deneme. ${KILIT_DAKIKA} dakika sonra tekrar dene.`, 429);
+  if (k.kilit > Date.now()) return kilitli();
   if ((await ozetle(k.tuz + g.anahtar)) !== k.ozet) {
-    const n = k.hatali + 1;
-    await db.prepare('UPDATE kullanici SET hatali = ?, kilit = ? WHERE id = ?')
-      .bind(n >= EN_COK_HATA ? 0 : n, n >= EN_COK_HATA ? Date.now() + KILIT_DAKIKA * 60000 : 0, k.id).run();
+    await hataSay(db, k);
     return yanlis();
   }
   await db.prepare('UPDATE kullanici SET hatali = 0, kilit = 0 WHERE id = ?').bind(k.id).run();
@@ -119,6 +159,7 @@ export default {
       const yol = istek.method + ' ' + url.pathname;
       if (yol === 'POST /api/kayit') return await kayit(istek, db, g);
       if (yol === 'POST /api/giris') return await giris(istek, db, g);
+      if (yol === 'POST /api/sifirla') return await sifirla(istek, db, g);
       if (yol === 'POST /api/cikis') {
         const j = jeton(istek);
         if (j) await db.prepare('DELETE FROM oturum WHERE ozet = ?').bind(await ozetle(j)).run();
@@ -127,6 +168,7 @@ export default {
       const k = await kim(istek, db);
       if (!k) return hata('Giriş yapmalısın.', 401);
       if (yol === 'GET /api/ben') return yanit({ kullaniciAdi: k.kullanici_adi }); // e-posta bilerek gönderilmez
+      if (yol === 'POST /api/kurtarma') return await kodYenile(db, k, g);
       if (yol === 'GET /api/veri') return await veriOku(db, k);
       if (yol === 'PUT /api/veri') return await veriYaz(db, k, g);
       if (yol === 'DELETE /api/hesap') {

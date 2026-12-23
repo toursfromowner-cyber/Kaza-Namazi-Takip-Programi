@@ -17,6 +17,7 @@
   /* Web adresinden açılınca hesap gerekir. Dosyadan açınca ve deneme modunda yoktur. */
   var hesapli = location.protocol !== 'file:' && !sahte;
   var kullanici = null;       // giriş yapan kullanıcı adı
+  var misafir = false;        // web'de kayıt olmadan kullanım
   var gonderilemedi = false;  // son eşitleme başarısız mı
   var gonderiliyor = false, degisim = 0, catismaAcik = false;
 
@@ -153,7 +154,54 @@
     });
   }
 
+  /* Kurtarma kodu yalnız bu pencerede görünür; sunucu da saklamaz. */
+  function kodGoster(kod, sonra) {
+    pencereAc('<h2>Kurtarma kodun</h2><p>Şifreni unutursan hesabına <b>yalnız bu kodla</b> dönebilirsin. Şimdi bir yere yaz; bir daha gösterilmeyecek.</p>' +
+      '<div class="kod">' + kod + '</div><div class="satir"><button type="button" class="cerceve" id="kopyala">Kopyala</button><button class="lacivert">Kaydettim</button></div>', function () {});
+    $('#kopyala').addEventListener('click', function (e) {
+      var d = e.target;
+      navigator.clipboard.writeText(kod).then(function () { d.textContent = 'Kopyalandı'; }, function () { d.textContent = 'Kopyalanamadı, elle yaz'; });
+    });
+    if (sonra) pencere.addEventListener('close', sonra, { once: true });
+  }
+
+  function girisBasarili(ad, kod) {
+    if (kod) kodGoster(kod, function () { hesabiAc(ad); });
+    else hesabiAc(ad);
+  }
+
+  function misafirDevam() {
+    try { localStorage.setItem('kaza-misafir', '1'); } catch (e) { yazilamadi = true; }
+    misafir = true;
+    ANAHTAR = 'kaza-takip';
+    oku();
+    git('bugun');
+  }
+
+  function girisEkraninaDon() {
+    localStorage.removeItem('kaza-misafir');
+    misafir = false;
+    veri = D.bos();
+    ciz();
+  }
+
+  function kodIste() {
+    pencereAc('<h2>Yeni kurtarma kodu</h2><p>Eski kodun geçersiz olur.</p><label class="alan">Şifren<input type="password" name="sifre" autocomplete="current-password"></label>' +
+      '<div class="hata" role="alert"></div><div class="satir"><button type="button" data-vazgec>Vazgeç</button><button class="turkuaz">Kodu oluştur</button></div>', function (f) {
+      var hata = $('.hata', f);
+      hata.textContent = '';
+      G.yeniKodAl(kullanici, f.elements.sifre.value, function (s) {
+        if (s.hata) { hata.textContent = s.hata; return; }
+        pencere.close();
+        setTimeout(function () { kodGoster(s.kod); }, 0);
+      });
+      return false;
+    });
+  }
+
   function hesabiAc(ad) {
+    localStorage.removeItem('kaza-misafir');
+    misafir = false;
     kullanici = ad;
     ANAHTAR = 'kaza-takip:' + ad;
     try { localStorage.setItem('kaza-oturum', ad); } catch (e) { yazilamadi = true; }
@@ -166,6 +214,7 @@
   function oturumBitti() {
     kullanici = null;
     localStorage.removeItem('kaza-oturum');
+    ANAHTAR = 'kaza-takip';
     veri = D.bos();
     if (pencere.open) pencere.close();
     ciz();
@@ -193,6 +242,8 @@
 
   function baslat() {
     if (!hesapli) { oku(); ciz(); return; }
+    if (localStorage.getItem('kaza-misafir')) { misafir = true; oku(); ciz(); return; }
+    ekranEl.textContent = 'Yükleniyor…';
     G.istek('GET', 'ben').then(function (y) {
       if (y.durum === 200) return hesabiAc(y.veri.kullaniciAdi);
       var son = localStorage.getItem('kaza-oturum');
@@ -529,7 +580,9 @@
     var p = veri.profil, o = ozet();
     ekranEl.innerHTML =
       '<h1>Ayarlar</h1><section class="kart">' +
-        (kullanici ? '<div class="ayar"><div><h2>Hesabım</h2><div class="soluk">' + kullanici + ' olarak giriş yaptın.</div></div><button class="cerceve" data-is="cikis" data-f="cikis">Çıkış yap</button></div>' : '') +
+        (kullanici ? '<div class="ayar"><div><h2>Hesabım</h2><div class="soluk">' + kullanici + ' olarak giriş yaptın.</div></div><button class="cerceve" data-is="cikis" data-f="cikis">Çıkış yap</button></div>' +
+          '<div class="ayar"><div><h2>Kurtarma kodu</h2><div class="soluk">Şifreni unutursan bu kodla yenilersin. Kodu kaybettiysen yenisini al.</div></div><button class="cerceve" data-is="kod" data-f="kod">Yeni kod al</button></div>' : '') +
+        (misafir ? '<div class="ayar"><div><h2>Hesap</h2><div class="soluk">Kayıt olmadan kullanıyorsun. Hesap açarsan kayıtlarını diğer cihazlarına da taşıyabilirsin.</div></div><button class="turkuaz" data-is="giris-ac" data-f="giris-ac">Giriş yap / Hesap aç</button></div>' : '') +
         '<div class="ayar"><div><h2>Günlük hedef</h2><div class="soluk">' + (o.kalan ? 'Tahmini bitiş: ' + bitisTarihi(o.kalan, p.hedef) : 'Borcun bitti.') + '</div></div>' +
           '<div class="sekme" role="group" aria-label="Günlük hedef">' + [20, 40, 60].map(function (n) {
             return '<button data-is="hedef" data-n="' + n + '" data-f="h' + n + '" aria-pressed="' + (p.hedef === n) + '">' + n + '</button>';
@@ -599,6 +652,7 @@
       localStorage.removeItem(ANAHTAR);
       if (!sahte) localStorage.removeItem('kaza-deneme');
       veri = D.bos(); sonId = null; secilenTarih = null; mod = 'kildim'; eskiKalan = eskiHalka = eskiYuzde = null;
+      localStorage.removeItem('kaza-misafir'); misafir = false;
       git('bugun');
     });
   }
@@ -611,7 +665,7 @@
 
     ekranEl.innerHTML =
       '<header><h1>' + (p ? 'Bilgilerini düzelt' : 'Önce borcunu birlikte hesaplayalım') + '</h1>' +
-      '<div class="soluk">' + (p ? 'Borcun yeniden hesaplanır, kıldıkların silinmez.' : 'Birkaç bilgi yeterli. Sonradan değiştirebilirsin.') + '</div></header>' +
+      '<div class="soluk">' + (p ? 'Borcun yeniden hesaplanır, kıldıkların silinmez.' : 'Birkaç bilgi yeterli. Sonradan değiştirebilirsin.') + '</div>' + (misafir && !p ? '<button class="yazi-dugme" data-is="giris-ac">Hesabın var mı? Giriş yap</button>' : '') + '</header>' +
       '<div class="kurulum"><form class="kart" novalidate>' +
         '<label class="alan adim">Doğum tarihin<input type="date" name="dogum" min="1900-01-01" max="' + bugun() + '" value="' + s.dogum + '"></label>' +
         '<div class="alan adim">Cinsiyetin<div class="sekme" role="group" aria-label="Cinsiyet">' +
@@ -621,10 +675,13 @@
           '<label class="alan">Âdet süren (gün)<input name="adet" class="kisa" inputmode="numeric" value="' + s.adet + '"></label>' +
           '<label class="alan">Döngün (gün)<input name="dongu" class="kisa" inputmode="numeric" value="' + s.dongu + '"></label>' +
           '<label class="alan">Toplam lohusalık günün<input name="lohusa" class="kisa" inputmode="numeric" value="' + s.lohusa + '"></label></div>' +
-        '<div class="alan adim">Düzenli namaz kıldığın dönemler<span class="ipucu">Varsa ekle; bu günler borcundan düşülür. Yoksa boş bırak.</span>' +
-          '<div id="donemler" style="width:100%"></div><button type="button" class="cerceve" id="donem-ekle">+ Dönem ekle</button></div>' +
+        '<div class="alan adim">Geçmişte düzenli namaz kıldığın bir dönem oldu mu?' +
+          '<div class="aciklama">Ergenlikten sonra, bir süre namazlarını aksatmadan kıldıysan o zaman aralığını ekle. O günler borcundan düşülür.' +
+          '<br><b>Örnek:</b> 2020 yılının tamamında kıldıysan başlangıç 01.01.2020, bitiş 31.12.2020.' +
+          '<br>Böyle bir dönem yoksa hiçbir şey ekleme, bu adımı geç.</div>' +
+          '<div id="donemler" style="width:100%"></div><button type="button" class="cerceve" id="donem-ekle">+ Namaz kıldığım dönemi ekle</button></div>' +
         '<div class="hata" id="kurulum-hata" role="alert"></div>' +
-      '</form><aside class="kart sari" aria-label="Hesap sonucu"><h2>Sonuç</h2><div class="ipucu" style="color:inherit">Yukarıdaki bilgilere göre hesaplanır.</div><div id="sonuc"></div>' +
+      '</form><aside class="kart sari" aria-label="Hesap sonucu"><h2>Sonuç</h2><div id="sonuc"></div>' +
         '<button class="lacivert" id="basla">' + (p ? 'Kaydet' : 'Takibe başla') + '</button>' +
         (p ? '<button class="cerceve" id="vazgec">Vazgeç</button>' : '') +
         '<div class="ipucu" style="color:inherit">' + (kullanici ? 'Kayıtların hesabına da kaydedilir.' : 'Kayıtların yalnız bu cihazda durur. Tarayıcı verisi silinirse ya da cihaz değişirse kaybolur; ara sıra Ayarlar’dan yedek al.') + '</div>' +
@@ -658,7 +715,7 @@
     /* Formu okur. Sorun varsa {hata}, yoksa {profil, donemler}. */
     function topla() {
       var dogum = form.elements.dogum.value;
-      if (isNaN(H.gunNo(dogum))) return { hata: 'Doğum tarihini gir.' };
+      if (isNaN(H.gunNo(dogum))) return { hata: 'Önce yukarıdaki 1. adımda doğum tarihini seç.' };
       if (dogum < '1900-01-01' || dogum > bugun()) return { hata: 'Doğum tarihi 1900 ile bugün arasında olmalı.' };
       var adet = 6, dongu = 28, lohusa = 0;
       if (s.cinsiyet === 'kadin') {
@@ -687,7 +744,7 @@
       var t = topla();
       $('#kurulum-hata').textContent = '';
       if (t.hata) {
-        $('#sonuc').innerHTML = '<div>Tahmini kaza borcun</div><div class="buyuk">—</div><div>' + t.hata + '</div>';
+        $('#sonuc').innerHTML = '<p><b>Borcun burada kendiliğinden hesaplanacak.</b></p><p>↑ ' + t.hata + '</p>';
         return;
       }
       var h = H.borcHesapla(t.profil, t.donemler);
@@ -750,10 +807,10 @@
   }
 
   function ciz() {
-    if (hesapli && !kullanici) {
+    if (hesapli && !kullanici && !misafir) {
       $('#menu').hidden = true;
       $('#uyarilar').innerHTML = '';
-      G.ciz(ekranEl, false, hesabiAc);
+      G.ciz(ekranEl, 'giris', girisBasarili, misafirDevam);
       return;
     }
     var odak = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.f : null;
@@ -808,13 +865,15 @@
       case 'yukle-bozuk': $('#dosya-bozuk').click(); break;
       case 'herseyi-sil': herseyiSil(); break;
       case 'cikis': cikisYap(); break;
+      case 'giris-ac': girisEkraninaDon(); break;
+      case 'kod': kodIste(); break;
     }
   });
 
   /* Başka sekmede değişiklik olursa ya da gün dönerse ekran yenilensin. */
   window.addEventListener('storage', function (e) {
     if (hesapli && e.key === 'kaza-oturum' && e.newValue !== kullanici) location.reload();
-    else if ((!hesapli || kullanici) && (e.key === ANAHTAR || e.key === null)) { oku(); ciz(); }
+    else if ((!hesapli || kullanici || misafir) && (e.key === ANAHTAR || e.key === null)) { oku(); ciz(); }
   });
   function zamanImi() { var g = T.bul(bugun(), simdiSaat()); return bugun() + (g ? g.bas : ''); }
   var cizilen = zamanImi();

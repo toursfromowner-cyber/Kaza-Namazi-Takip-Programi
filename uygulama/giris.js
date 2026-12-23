@@ -16,29 +16,50 @@
     var kod = new TextEncoder();
     return crypto.subtle.importKey('raw', kod.encode(sifre), 'PBKDF2', false, ['deriveBits']).then(function (k) {
       return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: kod.encode('kaza-takip:' + kullaniciAdi), iterations: 600000 }, k, 256);
-    }).then(function (b) {
-      return Array.prototype.map.call(new Uint8Array(b), function (x) { return (x < 16 ? '0' : '') + x.toString(16); }).join('');
-    });
+    }).then(onaltilik);
+  }
+
+  function onaltilik(b) {
+    return Array.prototype.map.call(new Uint8Array(b), function (x) { return (x < 16 ? '0' : '') + x.toString(16); }).join('');
+  }
+
+  var HARFLER = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // karışan 0/O, 1/I yok
+
+  function kodUret() {
+    var h = Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(16)), function (b) { return HARFLER[b % 32]; }).join('');
+    return h.match(/.{4}/g).join('-');
+  }
+  function kodOzeti(kod) {
+    var sade = kod.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode('kurtarma:' + sade)).then(onaltilik);
   }
 
   function alan(ad, etiket, tur, ek) {
     return '<label class="alan">' + etiket + '<input name="' + ad + '" type="' + tur + '" ' + ek + '></label>';
   }
 
-  function ciz(kap, yeniHesap, basarili) {
+  /* mod: 'giris', 'yeni' ya da 'unuttum'. basarili(kullaniciAdi, kurtarmaKodu) */
+  function ciz(kap, mod, basarili, misafir) {
+    var yeniHesap = mod === 'yeni', unuttum = mod === 'unuttum', yeniSifre = yeniHesap || unuttum;
+    var dugmeAdi = yeniHesap ? 'Hesap oluştur' : unuttum ? 'Yeni şifreyi kaydet' : 'Giriş yap';
     kap.innerHTML =
       '<div class="giris"><header><h1>Kaza Namaz Takibi</h1><div class="soluk">' +
-        (yeniHesap ? 'Hesabını oluştur; kayıtların her cihazda seninle gelsin.' : 'Hesabına giriş yap.') + '</div></header>' +
+        (yeniHesap ? 'Hesabını oluştur; kayıtların her cihazda seninle gelsin.'
+          : unuttum ? 'Kurtarma kodunla yeni bir şifre belirle.' : 'Hesabına giriş yap.') + '</div></header>' +
+      '<section class="kart misafir"><button type="button" class="sari-dugme" data-misafir>Kayıt olmadan devam et</button>' +
+        '<div class="ipucu">Hesap şart değil. Kayıtların yalnız bu cihazda durur; istediğin zaman Ayarlar’dan hesap açabilirsin.</div></section>' +
+      '<div class="ayrac">ya da hesabınla</div>' +
       '<section class="kart"><div class="sekme" role="group" aria-label="Giriş türü">' +
-        '<button type="button" data-yeni="0" aria-pressed="' + !yeniHesap + '">Giriş yap</button>' +
-        '<button type="button" data-yeni="1" aria-pressed="' + yeniHesap + '">Hesap oluştur</button></div>' +
+        '<button type="button" data-mod="giris" aria-pressed="' + (mod === 'giris') + '">Giriş yap</button>' +
+        '<button type="button" data-mod="yeni" aria-pressed="' + yeniHesap + '">Hesap oluştur</button></div>' +
       '<form novalidate>' +
         alan('ad', 'Kullanıcı adı', 'text', 'autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20"') +
         (yeniHesap ? alan('eposta', 'E-posta <span class="ipucu">Ekranlarda gösterilmez.</span>', 'email', 'autocomplete="email" maxlength="200"') : '') +
-        alan('sifre', 'Şifre', 'password', 'autocomplete="' + (yeniHesap ? 'new-password' : 'current-password') + '" maxlength="100"') +
+        (unuttum ? alan('kod', 'Kurtarma kodu', 'text', 'autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" placeholder="XXXX-XXXX-XXXX-XXXX"') : '') +
+        alan('sifre', unuttum ? 'Yeni şifre' : 'Şifre', 'password', 'autocomplete="' + (yeniSifre ? 'new-password' : 'current-password') + '" maxlength="100"') +
+        (yeniSifre ? alan('sifre2', 'Şifre (tekrar)', 'password', 'autocomplete="new-password" maxlength="100"') : '') +
         (yeniHesap
-          ? alan('sifre2', 'Şifre (tekrar)', 'password', 'autocomplete="new-password" maxlength="100"') +
-            '<div class="ipucu">Şifre en az 8 karakter olmalı. Şimdilik “şifremi unuttum” yok; şifreni unutma.</div>' +
+          ? '<div class="ipucu">Şifre en az 8 karakter olmalı. Hesap açılınca sana bir kurtarma kodu verilecek; şifreni unutursan onunla yenilersin.</div>' +
             '<details><summary>Aydınlatma metni (taslak)</summary>' +
               '<p>Hesap açınca e-postan, kullanıcı adın ve uygulamaya girdiğin bilgiler (doğum tarihi, cinsiyet, varsa âdet ve lohusalık bilgisi, namaz kayıtların) sunucuda saklanır. ' +
               'Bunlar dini inancını ve sağlığını gösterebilen özel nitelikli kişisel verilerdir.</p>' +
@@ -48,38 +69,53 @@
             '<label class="onay"><input type="checkbox" name="yetiskin"> 18 yaşından büyüğüm.</label>'
           : '') +
         '<div class="hata" role="alert"></div>' +
-        '<button class="lacivert">' + (yeniHesap ? 'Hesap oluştur' : 'Giriş yap') + '</button>' +
+        '<button class="lacivert">' + dugmeAdi + '</button>' +
+        (mod === 'giris' ? '<button type="button" class="yazi-dugme" data-mod="unuttum">Şifremi unuttum</button>' : '') +
       '</form></section></div>';
 
-    Array.prototype.forEach.call(kap.querySelectorAll('[data-yeni]'), function (b) {
-      b.addEventListener('click', function () { ciz(kap, b.dataset.yeni === '1', basarili); });
+    Array.prototype.forEach.call(kap.querySelectorAll('[data-mod]'), function (b) {
+      b.addEventListener('click', function () { ciz(kap, b.dataset.mod, basarili, misafir); });
     });
+    kap.querySelector('[data-misafir]').addEventListener('click', misafir);
 
     var form = kap.querySelector('form');
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      var f = form.elements, hata = form.querySelector('.hata'), dugme = form.querySelector('button');
+      var f = form.elements, hata = form.querySelector('.hata'), dugme = form.querySelector('button.lacivert');
       var ad = f.ad.value.trim().toLowerCase(), sifre = f.sifre.value;
       var soyle = function (m) { hata.textContent = m; dugme.disabled = false; };
       if (!/^[a-z0-9_]{3,20}$/.test(ad)) return soyle('Kullanıcı adı 3–20 karakter olmalı: küçük harf (Türkçe harf olmadan), rakam ve alt çizgi.');
-      if (sifre.length < 8) return soyle(yeniHesap ? 'Şifre en az 8 karakter olmalı.' : 'Kullanıcı adı ya da şifre yanlış.');
+      if (unuttum && f.kod.value.replace(/[^a-z0-9]/gi, '').length !== 16) return soyle('Kurtarma kodu 16 karakterdir.');
+      if (sifre.length < 8) return soyle(yeniSifre ? 'Şifre en az 8 karakter olmalı.' : 'Kullanıcı adı ya da şifre yanlış.');
+      if (yeniSifre && sifre !== f.sifre2.value) return soyle('İki şifre aynı değil.');
       if (yeniHesap) {
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.eposta.value.trim())) return soyle('Geçerli bir e-posta adresi yaz.');
-        if (sifre !== f.sifre2.value) return soyle('İki şifre aynı değil.');
         if (!f.riza.checked || !f.yetiskin.checked) return soyle('Hesap açmak için iki onay kutusunu da işaretlemelisin.');
       }
       hata.textContent = '';
       dugme.disabled = true;
-      anahtarTuret(ad, sifre).then(function (anahtar) {
-        var govde = { kullaniciAdi: ad, anahtar: anahtar };
-        if (yeniHesap) { govde.eposta = f.eposta.value.trim(); govde.riza = true; govde.yetiskin = true; }
-        return istek('POST', yeniHesap ? 'kayit' : 'giris', govde);
+      var yeniKod = yeniSifre ? kodUret() : null;
+      Promise.all([anahtarTuret(ad, sifre), yeniKod && kodOzeti(yeniKod), unuttum && kodOzeti(f.kod.value)]).then(function (x) {
+        var govde = { kullaniciAdi: ad, anahtar: x[0] };
+        if (yeniHesap) { govde.eposta = f.eposta.value.trim(); govde.kurtarma = x[1]; govde.riza = true; govde.yetiskin = true; }
+        if (unuttum) { govde.kurtarma = x[2]; govde.yeniKurtarma = x[1]; }
+        return istek('POST', yeniHesap ? 'kayit' : unuttum ? 'sifirla' : 'giris', govde);
       }).then(function (y) {
-        if (y.durum === 200) return basarili(y.veri.kullaniciAdi);
+        if (y.durum === 200) return basarili(y.veri.kullaniciAdi, yeniKod);
         soyle(y.durum === 0 ? 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.' : y.veri.hata);
       });
     });
   }
 
-  kok.Giris = { istek: istek, ciz: ciz };
+  /* Ayarlar'dan yeni kurtarma kodu: sonuc({kod}) ya da sonuc({hata}). */
+  function yeniKodAl(kullaniciAdi, sifre, sonuc) {
+    var kod = kodUret();
+    Promise.all([anahtarTuret(kullaniciAdi, sifre), kodOzeti(kod)]).then(function (x) {
+      return istek('POST', 'kurtarma', { anahtar: x[0], yeniKurtarma: x[1] });
+    }).then(function (y) {
+      sonuc(y.durum === 200 ? { kod: kod } : { hata: y.durum === 0 ? 'Sunucuya ulaşılamadı.' : y.veri.hata });
+    });
+  }
+
+  kok.Giris = { istek: istek, ciz: ciz, yeniKodAl: yeniKodAl };
 })(this);

@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS kullanici (
   eposta TEXT NOT NULL UNIQUE,
   tuz TEXT NOT NULL,
   ozet TEXT NOT NULL,              -- şifreden türetilen anahtarın özeti; şifrenin kendisi saklanmaz
+  kurtarma TEXT,                   -- kurtarma kodunun özeti; kodun kendisi saklanmaz
   hatali INTEGER NOT NULL DEFAULT 0,
   kilit INTEGER NOT NULL DEFAULT 0,
   olusturma TEXT NOT NULL,
