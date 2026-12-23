@@ -4,6 +4,5 @@
   "main": "sunucu/index.js",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./uygulama", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
-  // database_id yayından önce gerçek veritabanınınkiyle değiştirilecek; bilgisayarda denemek için gerekmez.
-  "d1_databases": [{ "binding": "DB", "database_name": "kaza-takip", "database_id": "00000000-0000-0000-0000-000000000000" }]
+  "d1_databases": [{ "binding": "DB", "database_name": "kaza-takip", "database_id": "9de95683-eb37-4e81-acc9-a18d0f0eb1fc" }]
 }
