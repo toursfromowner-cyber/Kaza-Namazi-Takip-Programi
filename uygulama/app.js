@@ -708,10 +708,10 @@
           '<label class="alan">Döngün (gün)<input name="dongu" class="kisa" inputmode="numeric" value="' + s.dongu + '"></label>' +
           '<label class="alan">Toplam lohusalık günün<input name="lohusa" class="kisa" inputmode="numeric" value="' + s.lohusa + '"></label></div>' +
         '<div class="alan adim">Geçmişte düzenli namaz kıldığın bir dönem oldu mu?' +
-          '<div class="aciklama">Ergenlikten sonra, bir süre namazlarını aksatmadan kıldıysan o zaman aralığını ekle. O günler borcundan düşülür.' +
+          '<div class="aciklama">Ergenlikten sonra, bir süre namazlarını aksatmadan kıldıysan aşağıya <b>başlangıç</b> ve <b>bitiş</b> tarihini gir, sonra <b>Ekle</b>’ye bas. O günler borcundan düşülür.' +
           '<br><b>Örnek:</b> 2020 yılının tamamında kıldıysan başlangıç 01.01.2020, bitiş 31.12.2020.' +
           '<br>Böyle bir dönem yoksa hiçbir şey ekleme, bu adımı geç.</div>' +
-          '<div id="donemler" style="width:100%"></div><button type="button" class="cerceve" id="donem-ekle">+ Namaz kıldığım dönemi ekle</button></div>' +
+          '<div id="donemler" style="width:100%"></div><button type="button" class="cerceve" id="donem-ekle">+ Başka tarih ekle</button></div>' +
         '<div class="hata" id="kurulum-hata" role="alert"></div>' +
         '<button type="button" class="canli" id="hesapla">Hesapla</button>' +
         (p ? '<button type="button" class="cerceve" id="vazgec">Vazgeç</button>' : '') +
@@ -722,14 +722,48 @@
 
     var form = $('form', ekranEl);
 
+    /* "Başka tarih ekle" yalnız açık bir giriş satırı yokken görünür. */
+    function donemDugmesi() {
+      $('#donem-ekle').hidden = !!form.querySelector('.donem:not(.tamam)');
+    }
+
+    function donemSorunu(bas, bit) {
+      if (isNaN(H.gunNo(bas)) || isNaN(H.gunNo(bit))) return 'Başlangıç ve bitiş tarihinin ikisini de seç.';
+      if (bit < bas) return 'Bitiş tarihi başlangıçtan önce olamaz.';
+      if (bit > s.aktif) return 'Dönem, takibe başladığın günden (' + tarihYaz(s.aktif) + ') sonraya uzanamaz.';
+      return '';
+    }
+
     function donemEkle(d) {
       var satir = document.createElement('div');
       satir.className = 'donem';
       satir.innerHTML = '<label class="alan">Başlangıç<input type="date" class="bas" min="1900-01-01" max="' + s.aktif + '"></label>' +
-        '<label class="alan">Bitiş<input type="date" class="bit" min="1900-01-01" max="' + s.aktif + '"></label><button type="button" class="cerceve">Kaldır</button>';
+        '<label class="alan">Bitiş<input type="date" class="bit" min="1900-01-01" max="' + s.aktif + '"></label>' +
+        '<div class="ozet" role="status"></div>' +
+        '<div class="donem-dugmeleri"><button type="button" class="turkuaz onayla">✓ Ekle</button><button type="button" class="cerceve kaldir">✕ Tarihleri sil</button></div>' +
+        '<div class="hata" role="alert"></div>';
+      function tamamla() {
+        var bas = $('.bas', satir).value, bit = $('.bit', satir).value, sorun = donemSorunu(bas, bit);
+        $('.hata', satir).textContent = sorun;
+        if (sorun) return;
+        satir.classList.add('tamam');
+        $('.ozet', satir).textContent = '✓ Eklendi: ' + tarihYaz(bas) + ' – ' + tarihYaz(bit);
+        donemDugmesi();
+      }
       if (d) { $('.bas', satir).value = d.bas; $('.bit', satir).value = d.bit; }
-      $('button', satir).addEventListener('click', function () { satir.remove(); degisti(); });
+      $('.onayla', satir).addEventListener('click', tamamla);
+      satir.tamamla = tamamla;
+      function bosMu() { satir.classList.toggle('bos', !$('.bas', satir).value && !$('.bit', satir).value); }
+      satir.addEventListener('input', function () { $('.hata', satir).textContent = ''; bosMu(); });
+      $('.kaldir', satir).addEventListener('click', function () {
+        satir.remove();
+        if (!form.querySelector('.donem')) donemEkle(); // giriş kutuları hep görünür kalsın
+        donemDugmesi(); degisti();
+      });
+      bosMu();
       $('#donemler').appendChild(satir);
+      if (d) tamamla();
+      donemDugmesi();
     }
 
     function yaslariCiz() {
@@ -762,9 +796,9 @@
       var donemler = [], satirlar = form.querySelectorAll('.donem');
       for (var i = 0; i < satirlar.length; i++) {
         var bas = $('.bas', satirlar[i]).value, bit = $('.bit', satirlar[i]).value;
-        if (isNaN(H.gunNo(bas)) || isNaN(H.gunNo(bit))) return { hata: 'Her dönemin başlangıç ve bitiş tarihini gir ya da satırı kaldır.' };
-        if (bit < bas) return { hata: 'Dönemin bitişi başlangıcından önce olamaz.' };
-        if (bit > s.aktif) return { hata: 'Dönem, takibe başladığın günden (' + tarihYaz(s.aktif) + ') sonraya uzanamaz.' };
+        if (!bas && !bit) continue; // hiç doldurulmamış satır
+        var sorun = donemSorunu(bas, bit);
+        if (sorun) return { hata: '4. adımdaki dönem: ' + sorun + ' Ya da “Tarihleri sil”e bas.' };
         donemler.push({ bas: bas, bit: bit });
       }
       return {
@@ -787,6 +821,8 @@
         $('#kurulum-hata').scrollIntoView({ block: 'center' });
         return;
       }
+      // "Ekle"ye basmadan hesaplandıysa dolu satırlar eklenmiş sayılır.
+      Array.prototype.forEach.call(form.querySelectorAll('.donem:not(.tamam):not(.bos)'), function (x) { x.tamamla(); });
       var h = H.borcHesapla(t.profil, t.donemler);
       var satir = function (ad, d) { return '<div class="hesap-satiri"><span>' + ad + '</span><b>' + d + '</b></div>'; };
       $('#sonuc').innerHTML = '<div>Tahmini kaza borcun</div><div class="buyuk" aria-live="polite">' + sayi(h.borc) + '</div><div>rekat</div><br>' +
@@ -825,7 +861,8 @@
     });
     if (p) $('#vazgec').addEventListener('click', function () { git('ayarlar'); });
 
-    veri.donemler.forEach(donemEkle);
+    veri.donemler.forEach(function (x) { donemEkle(x); });
+    if (!veri.donemler.length) donemEkle();
     yaslariCiz();
   }
 
