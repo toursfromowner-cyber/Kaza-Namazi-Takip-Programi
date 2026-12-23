@@ -50,3 +50,19 @@ Kapatmak için F12'ye tekrar bas.
 ## Gerçek kullanım
 
 Adresin sonundaki `?tarih=...` kısmını silip Enter'a bas ve kendi bilgilerini gir.
+
+## Hesap sistemini bilgisayarda deneme
+
+Hesaplar `index.html` dosyasına çift tıklayınca çalışmaz; küçük bir yerel sunucu gerekir.
+Proje klasöründe PowerShell açıp sırayla çalıştır (ilk komut yalnız ilk seferde gerekir):
+
+```powershell
+npx.cmd wrangler@4.177.0 d1 execute kaza-takip --local --file sunucu/sema.sql
+```
+
+```powershell
+npx.cmd wrangler@4.177.0 dev --ip 127.0.0.1 --port 8787
+```
+
+Sonra tarayıcıda http://127.0.0.1:8787 adresini aç. Kapatmak için PowerShell'de Ctrl+C.
+Buradaki hesaplar yalnız bu bilgisayardadır; yayındaki siteyi etkilemez.

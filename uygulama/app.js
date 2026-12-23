@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var H = window.Hesap, D = window.Depo, T = window.Takvim;
+  var H = window.Hesap, D = window.Depo, T = window.Takvim, G = window.Giris;
   var AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
   var GUNLER = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
 
@@ -13,6 +13,12 @@
   var sahteSaat = sahte ? new URLSearchParams(location.search).get('saat') : null;
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(sahteSaat || '')) sahteSaat = null;
   var ANAHTAR = sahte ? 'kaza-deneme' : 'kaza-takip';
+
+  /* Web adresinden açılınca hesap gerekir. Dosyadan açınca ve deneme modunda yoktur. */
+  var hesapli = location.protocol !== 'file:' && !sahte;
+  var kullanici = null;       // giriş yapan kullanıcı adı
+  var gonderilemedi = false;  // son eşitleme başarısız mı
+  var gonderiliyor = false, degisim = 0, catismaAcik = false;
 
   var veri = D.bos();
   var bozuk = false;      // saklanan veri okunamadıysa üstüne yazmayız
@@ -58,13 +64,145 @@
       bozuk = true;
     }
   }
-  function yaz() {
+  function sakla() {
     try {
       localStorage.setItem(ANAHTAR, JSON.stringify(veri));
       yazilamadi = false;
     } catch (e) {
       yazilamadi = true;
     }
+  }
+  function yaz() {
+    sakla();
+    if (kullanici) {
+      degisim++;
+      esYaz({ surum: esOku().surum, kirli: true });
+      gonder();
+    }
+  }
+
+  /* ---------- hesap ve eşitleme ---------- */
+  function esAnahtar() { return 'kaza-es:' + kullanici; }
+  function esOku() {
+    try { return JSON.parse(localStorage.getItem(esAnahtar())) || { surum: 0, kirli: false }; }
+    catch (e) { return { surum: 0, kirli: false }; }
+  }
+  function esYaz(es) { try { localStorage.setItem(esAnahtar(), JSON.stringify(es)); } catch (e) { yazilamadi = true; } }
+
+  function gonder() {
+    if (!kullanici || gonderiliyor || catismaAcik || !esOku().kirli) return;
+    var kim = kullanici, no = degisim;
+    gonderiliyor = true;
+    G.istek('PUT', 'veri', { surum: esOku().surum, veri: veri }).then(function (y) {
+      gonderiliyor = false;
+      if (kullanici !== kim) return;
+      var onceki = gonderilemedi;
+      gonderilemedi = y.durum !== 200;
+      if (y.durum === 200) {
+        esYaz({ surum: y.veri.surum, kirli: degisim !== no });
+        if (degisim !== no) gonder();
+      } else if (y.durum === 409) esitle();
+      else if (y.durum === 401) oturumBitti();
+      if (onceki !== gonderilemedi) cizUyarilar();
+    });
+  }
+
+  function sunucudanAl(s) {
+    try { veri = D.denetle(s.veri); } catch (e) { uyar('Kayıtlar okunamadı', 'Sunucudaki kayıtlar bozuk görünüyor; bu cihazdakilere dokunulmadı.'); return; }
+    bozuk = false; sonId = null;
+    sakla();
+    esYaz({ surum: s.surum, kirli: false });
+    ciz();
+  }
+
+  function esitle() {
+    if (!kullanici) return;
+    var kim = kullanici;
+    G.istek('GET', 'veri').then(function (y) {
+      if (kullanici !== kim) return;
+      if (y.durum === 401) return oturumBitti();
+      if (y.durum !== 200) { gonderilemedi = true; cizUyarilar(); return; }
+      gonderilemedi = false;
+      var s = y.veri, es = esOku();
+      if (es.kirli) {
+        if (s.surum === es.surum) return gonder();
+        catismaAcik = true;
+        pencereAc('<h2>İki cihazda farklı kayıt var</h2><p>Bu cihazda gönderilmemiş değişiklikler var, başka bir cihazdan da değişiklik yapılmış. Hangisi kalsın?</p>' +
+          '<div class="satir"><button class="turkuaz" name="s" value="sunucu">Diğer cihazdaki</button><button class="cerceve" name="s" value="cihaz">Bu cihazdaki</button></div>',
+          function (f, secim) {
+            catismaAcik = false;
+            if (secim === 'cihaz') { esYaz({ surum: s.surum, kirli: true }); gonder(); }
+            else if (s.veri) sunucudanAl(s);
+            else { esYaz({ surum: 0, kirli: false }); veri = D.bos(); sakla(); ciz(); }
+          });
+      } else if (s.veri) {
+        if (s.surum !== es.surum || !veri.profil) sunucudanAl(s);
+      } else {
+        cihazdakiniSor();
+      }
+    });
+  }
+
+  /* Hesap boşsa ve bu cihazda hesapsız girilmiş kayıt varsa aktarmayı önerir. */
+  function cihazdakiniSor() {
+    var eski = null;
+    try { eski = D.denetle(JSON.parse(localStorage.getItem('kaza-takip'))); } catch (e) { return; }
+    if (!eski || !eski.profil || veri.profil) return;
+    onayla('Eski kayıtların aktarılsın mı?', 'Bu cihazda hesapsız girilmiş ' + sayi(eski.kayitlar.length) + ' kayıt var. Senin değilse “Vazgeç”e bas.', 'Hesabıma aktar', function () {
+      veri = eski; yaz(); localStorage.removeItem('kaza-takip'); ciz();
+    });
+  }
+
+  function hesabiAc(ad) {
+    kullanici = ad;
+    ANAHTAR = 'kaza-takip:' + ad;
+    try { localStorage.setItem('kaza-oturum', ad); } catch (e) { yazilamadi = true; }
+    oku();
+    git('bugun');
+    esitle();
+  }
+
+  /* Oturum süresi dolduysa: cihazdaki kopya durur, yeniden girince eşitlenir. */
+  function oturumBitti() {
+    kullanici = null;
+    localStorage.removeItem('kaza-oturum');
+    veri = D.bos();
+    if (pencere.open) pencere.close();
+    ciz();
+  }
+
+  function cihazdanKaldir() {
+    localStorage.removeItem(ANAHTAR);
+    localStorage.removeItem(esAnahtar());
+    catismaAcik = false; gonderilemedi = false; sonId = null; secilenTarih = null;
+    eskiKalan = eskiHalka = eskiYuzde = null;
+    oturumBitti();
+  }
+
+  function cikisYap() {
+    var kirli = esOku().kirli;
+    onayla('Çıkış yapılsın mı?', kirli
+      ? '<b>Dikkat:</b> Henüz sunucuya gönderilmemiş değişikliklerin var; şimdi çıkarsan kaybolur.'
+      : 'Kayıtların hesabında duruyor; bu cihazdaki kopyası silinir.', 'Çıkış yap', function () {
+      G.istek('POST', 'cikis').then(function (y) {
+        if (y.durum === 200) cihazdanKaldir();
+        else uyar('Çıkış yapılamadı', 'Sunucuya ulaşılamadı. İnternet gelince tekrar dene.');
+      });
+    });
+  }
+
+  function baslat() {
+    if (!hesapli) { oku(); ciz(); return; }
+    G.istek('GET', 'ben').then(function (y) {
+      if (y.durum === 200) return hesabiAc(y.veri.kullaniciAdi);
+      var son = localStorage.getItem('kaza-oturum');
+      // İnternet yoksa son giren kullanıcının cihazdaki kopyası açılır.
+      if (y.durum !== 401 && son) {
+        kullanici = son; ANAHTAR = 'kaza-takip:' + son; gonderilemedi = true;
+        oku();
+      } else localStorage.removeItem('kaza-oturum');
+      ciz();
+    });
   }
 
   /* ---------- kayıt işlemleri ---------- */
@@ -97,12 +235,12 @@
   }
 
   /* ---------- pencereler ---------- */
-  function pencereAc(icerik, gonder) {
+  function pencereAc(icerik, tamam) {
     pencere.innerHTML = '<form novalidate>' + icerik + '</form>';
     var form = $('form', pencere);
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      if (gonder(form) !== false) pencere.close();
+      if (tamam(form, e.submitter && e.submitter.value) !== false) pencere.close();
     });
     var vazgec = $('[data-vazgec]', form);
     if (vazgec) vazgec.addEventListener('click', function () { pencere.close(); });
@@ -391,6 +529,7 @@
     var p = veri.profil, o = ozet();
     ekranEl.innerHTML =
       '<h1>Ayarlar</h1><section class="kart">' +
+        (kullanici ? '<div class="ayar"><div><h2>Hesabım</h2><div class="soluk">' + kullanici + ' olarak giriş yaptın.</div></div><button class="cerceve" data-is="cikis" data-f="cikis">Çıkış yap</button></div>' : '') +
         '<div class="ayar"><div><h2>Günlük hedef</h2><div class="soluk">' + (o.kalan ? 'Tahmini bitiş: ' + bitisTarihi(o.kalan, p.hedef) : 'Borcun bitti.') + '</div></div>' +
           '<div class="sekme" role="group" aria-label="Günlük hedef">' + [20, 40, 60].map(function (n) {
             return '<button data-is="hedef" data-n="' + n + '" data-f="h' + n + '" aria-pressed="' + (p.hedef === n) + '">' + n + '</button>';
@@ -398,12 +537,12 @@
         '<div class="ayar"><div><h2>Vitir namazı</h2><div class="soluk">Açıkken günlük borç 20, kapalıyken 17 rekat hesaplanır.</div></div>' +
           '<button class="' + (p.vitir ? 'turkuaz' : '') + '" data-is="vitir" data-f="vitir" aria-pressed="' + p.vitir + '">' + (p.vitir ? 'Açık' : 'Kapalı') + '</button></div>' +
         '<div class="ayar"><div><h2>Bilgilerim</h2><div class="soluk">Doğum tarihi, ergenlik yaşı ve kıldığın dönemler</div></div><button class="mavi-dugme" data-is="kurulum">Düzelt</button></div>' +
-        '<div class="ayar"><div><h2>Yedek dosyası</h2><div class="soluk">Kayıtların bu cihazda durur. Telefona geçerken bu dosyayı kullanırsın.<br>' +
+        '<div class="ayar"><div><h2>Yedek dosyası</h2><div class="soluk">' + (kullanici ? 'Kayıtların hesabında da durur; bu dosya ek bir kopyadır.' : 'Kayıtların bu cihazda durur. Telefona geçerken bu dosyayı kullanırsın.') + '<br>' +
           (veri.sonYedek ? 'Son yedek: ' + tarihYaz(veri.sonYedek) : 'Henüz yedek almadın.') + '</div></div>' +
           '<div class="satir"><button class="sari-dugme" data-is="indir" data-f="indir">Yedek indir</button><button class="cerceve" data-is="yukle">Yedek yükle</button>' +
           '<input type="file" id="dosya" accept=".json,application/json" hidden></div></div>' +
       '</section>' +
-      '<section class="kart pembe satir" style="justify-content:space-between"><div style="flex:1 1 280px"><h2>Verilerimi sil</h2><div>Bütün kayıtların kalıcı olarak silinir, geri alınamaz.</div></div>' +
+      '<section class="kart pembe satir" style="justify-content:space-between"><div style="flex:1 1 280px"><h2>' + (kullanici ? 'Hesabımı ve verilerimi sil' : 'Verilerimi sil') + '</h2><div>Bütün kayıtların kalıcı olarak silinir, geri alınamaz.</div></div>' +
         '<button class="cerceve" data-is="herseyi-sil">Sil</button></section>';
 
     $('#dosya').addEventListener('change', function (e) {
@@ -447,6 +586,15 @@
   }
 
   function herseyiSil() {
+    if (kullanici) {
+      onayla('Hesabın silinsin mi?', 'Hesabın, bilgilerin ve ' + sayi(veri.kayitlar.length) + ' kaydın sunucudan ve bu cihazdan kalıcı olarak silinir. Geri alınamaz.', 'Evet, sil', function () {
+        G.istek('DELETE', 'hesap').then(function (y) {
+          if (y.durum === 200) cihazdanKaldir();
+          else uyar('Silinemedi', 'Sunucuya ulaşılamadı. Hiçbir şey silinmedi.');
+        });
+      });
+      return;
+    }
     onayla('Bütün veriler silinsin mi?', 'Bilgilerin ve ' + sayi(veri.kayitlar.length) + ' kaydın kalıcı olarak silinir. Geri alınamaz.', 'Evet, sil', function () {
       localStorage.removeItem(ANAHTAR);
       if (!sahte) localStorage.removeItem('kaza-deneme');
@@ -465,21 +613,21 @@
       '<header><h1>' + (p ? 'Bilgilerini düzelt' : 'Önce borcunu birlikte hesaplayalım') + '</h1>' +
       '<div class="soluk">' + (p ? 'Borcun yeniden hesaplanır, kıldıkların silinmez.' : 'Birkaç bilgi yeterli. Sonradan değiştirebilirsin.') + '</div></header>' +
       '<div class="kurulum"><form class="kart" novalidate>' +
-        '<label class="alan">Doğum tarihin<input type="date" name="dogum" min="1900-01-01" max="' + bugun() + '" value="' + s.dogum + '"></label>' +
-        '<div class="alan">Cinsiyetin<div class="sekme" role="group" aria-label="Cinsiyet">' +
+        '<label class="alan adim">Doğum tarihin<input type="date" name="dogum" min="1900-01-01" max="' + bugun() + '" value="' + s.dogum + '"></label>' +
+        '<div class="alan adim">Cinsiyetin<div class="sekme" role="group" aria-label="Cinsiyet">' +
           '<button type="button" data-cins="erkek">Erkek</button><button type="button" data-cins="kadin">Kadın</button></div></div>' +
-        '<div class="alan">Ergenliğe girdiğin yaş<div class="sekme" role="group" aria-label="Ergenlik yaşı" id="yaslar"></div><span class="ipucu" id="yas-ipucu"></span></div>' +
-        '<div id="kadin-alanlari" class="satir">' +
+        '<div class="alan adim">Ergenliğe girdiğin yaş<div class="sekme" role="group" aria-label="Ergenlik yaşı" id="yaslar"></div><span class="ipucu" id="yas-ipucu"></span></div>' +
+        '<div id="kadin-alanlari" class="satir adim"><b style="width:100%">Âdet ve lohusalık</b>' +
           '<label class="alan">Âdet süren (gün)<input name="adet" class="kisa" inputmode="numeric" value="' + s.adet + '"></label>' +
           '<label class="alan">Döngün (gün)<input name="dongu" class="kisa" inputmode="numeric" value="' + s.dongu + '"></label>' +
           '<label class="alan">Toplam lohusalık günün<input name="lohusa" class="kisa" inputmode="numeric" value="' + s.lohusa + '"></label></div>' +
-        '<div class="alan">Düzenli namaz kıldığın dönemler<span class="ipucu">Varsa ekle; bu günler borcundan düşülür. Yoksa boş bırak.</span>' +
+        '<div class="alan adim">Düzenli namaz kıldığın dönemler<span class="ipucu">Varsa ekle; bu günler borcundan düşülür. Yoksa boş bırak.</span>' +
           '<div id="donemler" style="width:100%"></div><button type="button" class="cerceve" id="donem-ekle">+ Dönem ekle</button></div>' +
         '<div class="hata" id="kurulum-hata" role="alert"></div>' +
-      '</form><aside class="kart sari" aria-label="Hesap sonucu"><div id="sonuc"></div>' +
-        '<button class="lacivert" id="basla" style="margin-top:auto">' + (p ? 'Kaydet' : 'Takibe başla') + '</button>' +
+      '</form><aside class="kart sari" aria-label="Hesap sonucu"><h2>Sonuç</h2><div class="ipucu" style="color:inherit">Yukarıdaki bilgilere göre hesaplanır.</div><div id="sonuc"></div>' +
+        '<button class="lacivert" id="basla">' + (p ? 'Kaydet' : 'Takibe başla') + '</button>' +
         (p ? '<button class="cerceve" id="vazgec">Vazgeç</button>' : '') +
-        '<div class="ipucu" style="color:inherit">Kayıtların yalnız bu cihazda durur. Tarayıcı verisi silinirse ya da cihaz değişirse kaybolur; ara sıra Ayarlar’dan yedek al.</div>' +
+        '<div class="ipucu" style="color:inherit">' + (kullanici ? 'Kayıtların hesabına da kaydedilir.' : 'Kayıtların yalnız bu cihazda durur. Tarayıcı verisi silinirse ya da cihaz değişirse kaybolur; ara sıra Ayarlar’dan yedek al.') + '</div>' +
       '</aside></div>';
 
     var form = $('form', ekranEl);
@@ -591,6 +739,7 @@
 
   function cizUyarilar() {
     var u = '';
+    if (kullanici && gonderilemedi) u += '<div class="uyari">Sunucuya ulaşılamıyor. Girişlerin bu cihazda duruyor, bağlantı gelince gönderilecek.</div>';
     if (sahte) u += '<div class="uyari">Deneme modu: bugün ' + tarihYaz(sahte) + ' sayılıyor. Buradaki kayıtlar gerçek kayıtlarından ayrıdır.</div>';
     if (bozuk) u += '<div class="uyari">Kayıtlı veriler okunamadı. Eski veriye henüz dokunulmadı. Yedek dosyan varsa yükle. Kurulumu yeniden yaparsan eski veri silinir.<button class="cerceve" data-is="yukle-bozuk">Yedek yükle</button><input type="file" id="dosya-bozuk" accept=".json,application/json" hidden></div>';
     if (yazilamadi) u += '<div class="uyari">Kayıt cihaza yazılamadı! Tarayıcının depolaması dolu ya da kapalı olabilir.</div>';
@@ -601,6 +750,12 @@
   }
 
   function ciz() {
+    if (hesapli && !kullanici) {
+      $('#menu').hidden = true;
+      $('#uyarilar').innerHTML = '';
+      G.ciz(ekranEl, false, hesabiAc);
+      return;
+    }
     var odak = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.f : null;
     var kurulum = !veri.profil || ekran === 'kurulum';
     $('#menu').hidden = kurulum;
@@ -652,12 +807,14 @@
       case 'yukle': $('#dosya').click(); break;
       case 'yukle-bozuk': $('#dosya-bozuk').click(); break;
       case 'herseyi-sil': herseyiSil(); break;
+      case 'cikis': cikisYap(); break;
     }
   });
 
   /* Başka sekmede değişiklik olursa ya da gün dönerse ekran yenilensin. */
   window.addEventListener('storage', function (e) {
-    if (e.key === ANAHTAR || e.key === null) { oku(); ciz(); }
+    if (hesapli && e.key === 'kaza-oturum' && e.newValue !== kullanici) location.reload();
+    else if ((!hesapli || kullanici) && (e.key === ANAHTAR || e.key === null)) { oku(); ciz(); }
   });
   function zamanImi() { var g = T.bul(bugun(), simdiSaat()); return bugun() + (g ? g.bas : ''); }
   var cizilen = zamanImi();
@@ -668,10 +825,15 @@
     }
   }
   setInterval(gunKontrol, 60000);
-  document.addEventListener('visibilitychange', gunKontrol);
+  document.addEventListener('visibilitychange', function () {
+    gunKontrol();
+    if (!document.hidden && !pencere.open) esitle();
+  });
+  window.addEventListener('online', esitle);
+  // Çatışma penceresi Esc ile kapatılırsa sonraki eşitlemede yeniden sorulsun.
+  pencere.addEventListener('close', function () { catismaAcik = false; });
 
-  oku();
-  ciz();
+  baslat();
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch(function () {});

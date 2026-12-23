@@ -1,8 +1,8 @@
 /* İnternetsiz açılış. Önce ağdan alır (güncellemeler hemen gelsin), ağ yoksa saklanan kopyayı verir.
    Kayıtlara dokunmaz; onlar localStorage'da durur. */
 'use strict';
-var DEPO = 'kaza-dosyalar-1';
-var DOSYALAR = ['./', 'index.html', 'stil.css', 'hesap.js', 'depo.js', 'takvim.js', 'app.js',
+var DEPO = 'kaza-dosyalar-2';
+var DOSYALAR = ['./', 'index.html', 'stil.css', 'hesap.js', 'depo.js', 'takvim.js', 'giris.js', 'app.js',
   'manifest.webmanifest', 'simge-192.png', 'simge-512.png', 'yazi/Nunito.ttf'];
 
 self.addEventListener('install', function (e) {
@@ -16,6 +16,7 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('fetch', function (e) {
   var istek = e.request;
   if (istek.method !== 'GET' || new URL(istek.url).origin !== location.origin) return;
+  if (new URL(istek.url).pathname.indexOf('/api/') !== -1) return; // hesap istekleri saklanmaz
   e.respondWith(fetch(istek).then(function (yanit) {
     if (yanit.ok) {
       var kopya = yanit.clone();
