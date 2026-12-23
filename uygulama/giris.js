@@ -53,7 +53,7 @@
         '<button type="button" data-mod="giris" aria-pressed="' + (mod === 'giris') + '">Giriş yap</button>' +
         '<button type="button" data-mod="yeni" aria-pressed="' + yeniHesap + '">Hesap oluştur</button></div>' +
       '<form novalidate>' +
-        alan('ad', 'Kullanıcı adı', 'text', 'autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20"') +
+        alan('ad', 'Kullanıcı adı', 'text', 'autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="60"') +
         (yeniHesap ? alan('eposta', 'E-posta <span class="ipucu">Ekranlarda gösterilmez.</span>', 'email', 'autocomplete="email" maxlength="200"') : '') +
         (unuttum ? alan('kod', 'Kurtarma kodu', 'text', 'autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" placeholder="XXXX-XXXX-XXXX-XXXX"') : '') +
         alan('sifre', unuttum ? 'Yeni şifre' : 'Şifre', 'password', 'autocomplete="' + (yeniSifre ? 'new-password' : 'current-password') + '" maxlength="100"') +
@@ -84,7 +84,7 @@
       var f = form.elements, hata = form.querySelector('.hata'), dugme = form.querySelector('button.lacivert');
       var ad = f.ad.value.trim().toLowerCase(), sifre = f.sifre.value;
       var soyle = function (m) { hata.textContent = m; dugme.disabled = false; };
-      if (!/^[a-z0-9_]{3,20}$/.test(ad)) return soyle('Kullanıcı adı 3–20 karakter olmalı: küçük harf (Türkçe harf olmadan), rakam ve alt çizgi.');
+      if (!/^[a-z0-9_.@+-]{3,60}$/.test(ad)) return soyle('Kullanıcı adı 3–60 karakter olmalı: Türkçe harf ve boşluk olmadan harf, rakam ya da . _ - + @');
       if (unuttum && f.kod.value.replace(/[^a-z0-9]/gi, '').length !== 16) return soyle('Kurtarma kodu 16 karakterdir.');
       if (sifre.length < 8) return soyle(yeniSifre ? 'Şifre en az 8 karakter olmalı.' : 'Kullanıcı adı ya da şifre yanlış.');
       if (yeniSifre && sifre !== f.sifre2.value) return soyle('İki şifre aynı değil.');

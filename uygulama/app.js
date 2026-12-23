@@ -154,13 +154,45 @@
     });
   }
 
+  /* Önce eski yöntem (her tarayıcıda izin istemez), olmazsa pano izni. */
+  function kopyala(metin, sonuc) {
+    var kutu = document.createElement('textarea');
+    kutu.value = metin;
+    kutu.readOnly = true;
+    kutu.className = 'gizli';
+    (pencere.open ? pencere : document.body).appendChild(kutu); // açık pencerenin dışındaki kutu seçilemez
+    kutu.select();
+    kutu.setSelectionRange(0, metin.length);
+    var oldu = false;
+    try { oldu = document.execCommand('copy'); } catch (e) { oldu = false; }
+    kutu.remove();
+    if (oldu) return sonuc(true);
+    if (!navigator.clipboard) return sonuc(false);
+    navigator.clipboard.writeText(metin).then(function () { sonuc(true); }, function () { sonuc(false); });
+  }
+
+  function dosyaIndir(ad, icerik, tur) {
+    var url = URL.createObjectURL(new Blob([icerik], { type: tur }));
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = ad;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
   /* Kurtarma kodu yalnız bu pencerede görünür; sunucu da saklamaz. */
   function kodGoster(kod, sonra) {
     pencereAc('<h2>Kurtarma kodun</h2><p>Şifreni unutursan hesabına <b>yalnız bu kodla</b> dönebilirsin. Şimdi bir yere yaz; bir daha gösterilmeyecek.</p>' +
-      '<div class="kod">' + kod + '</div><div class="satir"><button type="button" class="cerceve" id="kopyala">Kopyala</button><button class="lacivert">Kaydettim</button></div>', function () {});
+      '<div class="kod">' + kod + '</div><div class="satir"><button type="button" class="cerceve" id="kopyala">Kopyala</button><button type="button" class="cerceve" id="kod-indir">Dosya olarak indir</button><button class="lacivert">Kaydettim</button></div>', function () {});
     $('#kopyala').addEventListener('click', function (e) {
       var d = e.target;
-      navigator.clipboard.writeText(kod).then(function () { d.textContent = 'Kopyalandı'; }, function () { d.textContent = 'Kopyalanamadı, elle yaz'; });
+      kopyala(kod, function (oldu) { d.textContent = oldu ? 'Kopyalandı' : 'Kopyalanamadı, dosya olarak indir'; });
+    });
+    $('#kod-indir').addEventListener('click', function (e) {
+      dosyaIndir('kaza-namaz-kurtarma-kodu.txt', 'Kaza Namaz Takibi kurtarma kodu: ' + kod + '\r\n', 'text/plain;charset=utf-8');
+      e.target.textContent = 'İndirildi';
     });
     if (sonra) pencere.addEventListener('close', sonra, { once: true });
   }
@@ -357,13 +389,15 @@
           '<text x="78" y="103" text-anchor="middle" font-size="14" font-weight="700" fill="#12343B">/ ' + sayi(p.hedef) + ' rekat</text>' +
         '</svg><div>' + (bugunku >= p.hedef ? 'Hedef tamam!' : 'Bugünkü hedefin') + '</div></div></section>' +
 
-      '<section class="satir" aria-label="Rekat girişi" style="flex-direction:column;align-items:stretch;gap:14px">' +
-        '<div class="baslik" style="align-items:center"><h2>' + (kildim ? 'Az önce ne kıldın?' : 'Hangi vakti kılamadın?') + '</h2>' +
-          '<div class="sekme" role="group" aria-label="Giriş türü">' +
-            '<button data-is="mod" data-mod="kildim" data-f="m1" aria-pressed="' + kildim + '">Kıldım</button>' +
-            '<button class="kacan" data-is="mod" data-mod="eklendi" data-f="m2" aria-pressed="' + !kildim + '">Bugün kılamadım</button>' +
-          '</div></div>' +
-        (kildim ? '<div class="satir"><label for="tarih">Hangi gün?</label><input type="date" id="tarih" data-f="tarih" max="' + b + '" min="' + p.dogum + '" value="' + (secilenTarih || b) + '">' +
+      '<section class="giris-alani" aria-label="Rekat girişi">' +
+        '<h2>Ne girmek istiyorsun?</h2>' +
+        '<div class="secim" role="group" aria-label="Giriş türü">' +
+          '<button data-is="mod" data-mod="kildim" data-f="m1" aria-pressed="' + kildim + '"><b>Kaza namazı kıldım</b><small>Borcun azalır</small></button>' +
+          '<button class="kacan" data-is="mod" data-mod="eklendi" data-f="m2" aria-pressed="' + !kildim + '"><b>Bugün bir namazı kaçırdım</b><small>Borcun artar</small></button>' +
+        '</div>' +
+        '<h2>' + (kildim ? 'Hangi namazı kıldın?' : 'Hangi namazı kaçırdın?') + '</h2>' +
+        (kildim ? '<p class="aciklama" id="tarih-aciklama">Bugün kıldıysan tarihe dokunma, doğrudan aşağıdan namazı seç. Daha önce kılıp yazmayı unuttuysan önce o günün tarihini seç.</p>' +
+          '<div class="satir"><label for="tarih">Kıldığın gün</label><input type="date" id="tarih" data-f="tarih" aria-describedby="tarih-aciklama" max="' + b + '" min="' + p.dogum + '" value="' + (secilenTarih || b) + '">' +
           (secilenTarih ? '<span class="uyari">Girişler ' + tarihYaz(secilenTarih) + ' gününe yazılıyor. <button class="cerceve" data-is="bugune">Bugüne dön</button></span>' : '') + '</div>' : '') +
         '<div class="vakitler">' + dugmeler + '</div>' +
         '<form id="serbest-form" class="satir" novalidate><label for="serbest">Rekatı kendim yazayım</label>' +
@@ -608,14 +642,7 @@
   function indir() {
     veri.sonYedek = bugun();
     yaz();
-    var url = URL.createObjectURL(new Blob([JSON.stringify(veri, null, 2)], { type: 'application/json' }));
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = 'kaza-namaz-yedek-' + bugun() + '.json';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    dosyaIndir('kaza-namaz-yedek-' + bugun() + '.json', JSON.stringify(veri, null, 2), 'application/json');
     ciz();
   }
 
@@ -665,7 +692,7 @@
 
     ekranEl.innerHTML =
       '<header><h1>' + (p ? 'Bilgilerini düzelt' : 'Önce borcunu birlikte hesaplayalım') + '</h1>' +
-      '<div class="soluk">' + (p ? 'Borcun yeniden hesaplanır, kıldıkların silinmez.' : 'Birkaç bilgi yeterli. Sonradan değiştirebilirsin.') + '</div>' + (misafir && !p ? '<button class="yazi-dugme" data-is="giris-ac">Hesabın var mı? Giriş yap</button>' : '') + '</header>' +
+      '<div class="soluk">' + (p ? 'Borcun yeniden hesaplanır, kıldıkların silinmez.' : 'Birkaç bilgi yeterli. Sonradan değiştirebilirsin.') + '</div>' + '</header>' +
       '<div class="kurulum"><form class="kart" novalidate>' +
         '<label class="alan adim">Doğum tarihin<input type="date" name="dogum" min="1900-01-01" max="' + bugun() + '" value="' + s.dogum + '"></label>' +
         '<div class="alan adim">Cinsiyetin<div class="sekme" role="group" aria-label="Cinsiyet">' +
@@ -806,7 +833,15 @@
     if (d) d.addEventListener('change', function () { if (d.files[0]) yedekYukle(d.files[0]); });
   }
 
+  /* Her ekranın üstünde: kim giriş yapmış ve çıkış. Yalnız web adresinden açılınca. */
+  function cizHesapCubugu() {
+    $('#hesap-cubugu').innerHTML = kullanici
+      ? '<span>' + kullanici + '</span><button class="cerceve" data-is="cikis" data-f="cubuk-cikis">Çıkış yap</button>'
+      : misafir ? '<span>Kayıtsız kullanım</span><button class="cerceve" data-is="giris-ac" data-f="cubuk-cikis">Çıkış yap</button>' : '';
+  }
+
   function ciz() {
+    cizHesapCubugu();
     if (hesapli && !kullanici && !misafir) {
       $('#menu').hidden = true;
       $('#uyarilar').innerHTML = '';

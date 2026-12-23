@@ -63,11 +63,12 @@ main { flex: 1; min-width: 0; padding: 32px clamp(16px, 3vw, 40px) 48px; }
 .v-sabah { background: #FFE0B8; } .v-ogle { background: #8FD3FF; } .v-ikindi { background: #FFD24A; }
 .v-aksam { background: #FF9A87; } .v-yatsi { background: #C3BEFF; } .v-vitir { background: #7FE3D6; }
 
+.giris-alani { display: flex; flex-direction: column; gap: 14px; }
 .satir { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .alan { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; font-weight: 900; }
 input, select { height: 48px; border: 2px solid var(--lacivert); border-radius: 14px; padding: 0 14px; font-weight: 800; background: #fff; max-width: 100%; }
 input.kisa { width: 120px; }
-.aciklama { font-weight: 700; font-size: 15px; background: var(--cizgi); border-radius: 14px; padding: 12px 14px; }
+.aciklama { margin: 0; font-weight: 700; font-size: 15px; background: var(--cizgi); border-radius: 14px; padding: 12px 14px; }
 .ipucu { font-weight: 700; font-size: 15px; color: var(--soluk); }
 .hata { color: #9B1C0C; font-weight: 900; }
 .hata:empty { display: none; }
@@ -147,6 +148,18 @@ button:disabled { opacity: .6; cursor: wait; }
 .giris .misafir { gap: 8px; text-align: center; }
 .ayrac { text-align: center; font-weight: 900; color: var(--soluk); margin: -4px 0; }
 .kod { font-family: Consolas, monospace; font-size: clamp(18px, 5.5vw, 26px); font-weight: 700; text-align: center; padding: 14px; border-radius: 14px; background: var(--cizgi); user-select: all; }
+
+.hesap-cubugu { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-bottom: 16px; color: var(--soluk); }
+.hesap-cubugu:empty { display: none; }
+.hesap-cubugu span { min-width: 0; overflow-wrap: anywhere; }
+.hesap-cubugu button { flex: none; min-height: 44px; color: var(--lacivert); }
+
+.secim { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.secim button { min-height: 72px; padding: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: #fff; border: 3px solid #BFE6E0; border-radius: 18px; line-height: 1.25; }
+.secim button b { font-size: 17px; font-weight: 900; }
+.secim button small { font-size: 14px; font-weight: 700; }
+.secim button[aria-pressed="true"] { background: var(--turkuaz); border-color: var(--lacivert); }
+.secim button.kacan[aria-pressed="true"] { background: #FF9A87; }
 
 @media (max-width: 720px) {
   .kabuk { flex-direction: column; }

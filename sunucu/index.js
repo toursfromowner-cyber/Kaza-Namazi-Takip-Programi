@@ -6,7 +6,7 @@ const EN_COK_HATA = 5;
 const KILIT_DAKIKA = 15;
 const EN_BUYUK_VERI = 900000; // D1 satır sınırının altında kalır
 
-const AD = /^[a-z0-9_]{3,20}$/;
+const AD = /^[a-z0-9_.@+-]{3,60}$/;
 const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ANAHTAR = /^[0-9a-f]{64}$/;
 
@@ -50,7 +50,7 @@ async function oturumAc(istek, db, id, kullaniciAdi) {
 }
 
 async function kayit(istek, db, g) {
-  if (!AD.test(g.kullaniciAdi || '')) return hata('Kullanıcı adı 3–20 karakter olmalı: küçük harf (Türkçe harf olmadan), rakam ve alt çizgi.');
+  if (!AD.test(g.kullaniciAdi || '')) return hata('Kullanıcı adı 3–60 karakter olmalı: Türkçe harf ve boşluk olmadan harf, rakam ya da . _ - + @');
   const eposta = String(g.eposta || '').trim().toLowerCase();
   if (eposta.length > 200 || !EPOSTA.test(eposta)) return hata('Geçerli bir e-posta adresi yaz.');
   if (!ANAHTAR.test(g.anahtar || '')) return hata('Şifre alınamadı.');
