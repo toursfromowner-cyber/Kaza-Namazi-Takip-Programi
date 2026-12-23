@@ -150,6 +150,9 @@ button:disabled { opacity: .6; cursor: wait; }
 .kod { font-family: Consolas, monospace; font-size: clamp(18px, 5.5vw, 26px); font-weight: 700; text-align: center; padding: 14px; border-radius: 14px; background: var(--cizgi); user-select: all; }
 
 .hesap-cubugu { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-bottom: 16px; color: var(--soluk); }
+.hesap-cubugu .ana-sayfa { margin-right: auto; }
+.ana-kart { max-width: 420px; width: 100%; margin: 0 auto; background: #fff; border-radius: 24px; padding: 24px; display: flex; flex-direction: column; gap: 14px; text-align: center; }
+.ana-kart h1, .ana-kart p { margin: 0; }
 .hesap-cubugu:empty { display: none; }
 .hesap-cubugu span { min-width: 0; overflow-wrap: anywhere; }
 .hesap-cubugu button { flex: none; min-height: 44px; color: var(--lacivert); }

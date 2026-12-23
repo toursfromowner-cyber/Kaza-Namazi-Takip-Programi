@@ -24,6 +24,7 @@
   var veri = D.bos();
   var bozuk = false;      // saklanan veri okunamadıysa üstüne yazmayız
   var yazilamadi = false;
+  var anaSayfa = false; // giriş yapmış kullanıcı ana sayfaya bakıyor
   var ekran = 'bugun';
   var mod = 'kildim';
   var secilenTarih = null; // null: bugün
@@ -245,6 +246,7 @@
   /* Oturum süresi dolduysa: cihazdaki kopya durur, yeniden girince eşitlenir. */
   function oturumBitti() {
     kullanici = null;
+    anaSayfa = false;
     localStorage.removeItem('kaza-oturum');
     ANAHTAR = 'kaza-takip';
     veri = D.bos();
@@ -835,9 +837,10 @@
 
   /* Her ekranın üstünde: kim giriş yapmış ve çıkış. Yalnız web adresinden açılınca. */
   function cizHesapCubugu() {
+    var ev = '<button class="cerceve ana-sayfa" data-is="ana-sayfa" data-f="cubuk-ana">⌂ Ana sayfa</button>';
     $('#hesap-cubugu').innerHTML = kullanici
-      ? '<span>' + kullanici + '</span><button class="cerceve" data-is="cikis" data-f="cubuk-cikis">Çıkış yap</button>'
-      : misafir ? '<span>Kayıtsız kullanım</span><button class="cerceve" data-is="giris-ac" data-f="cubuk-cikis">Çıkış yap</button>' : '';
+      ? (anaSayfa ? '' : ev) + '<span>' + kullanici + '</span><button class="cerceve" data-is="cikis" data-f="cubuk-cikis">Çıkış yap</button>'
+      : misafir ? ev + '<span>Kayıtsız kullanım</span><button class="cerceve" data-is="giris-ac" data-f="cubuk-cikis">Çıkış yap</button>' : '';
   }
 
   function ciz() {
@@ -846,6 +849,13 @@
       $('#menu').hidden = true;
       $('#uyarilar').innerHTML = '';
       G.ciz(ekranEl, 'giris', girisBasarili, misafirDevam);
+      return;
+    }
+    if (kullanici && anaSayfa) {
+      $('#menu').hidden = true;
+      $('#uyarilar').innerHTML = '';
+      ekranEl.innerHTML = '<div class="ana-kart"><h1>Kaza Namaz Takibi</h1><p>Hesabına giriş yapmış durumdasın.</p>' +
+        '<button class="turkuaz" data-is="don" data-f="don">Uygulamaya dön</button></div>';
       return;
     }
     var odak = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.f : null;
@@ -865,6 +875,7 @@
 
   function git(yeni) {
     ekran = yeni;
+    anaSayfa = false;
     secilenYil = secilenOzel = null;
     sonId = null; acikGun = null; secilenTarih = null; mod = 'kildim';
     ciz();
@@ -901,6 +912,11 @@
       case 'herseyi-sil': herseyiSil(); break;
       case 'cikis': cikisYap(); break;
       case 'giris-ac': girisEkraninaDon(); break;
+      case 'ana-sayfa':
+        if (misafir) girisEkraninaDon();
+        else { anaSayfa = true; ciz(); window.scrollTo(0, 0); }
+        break;
+      case 'don': git('bugun'); break;
       case 'kod': kodIste(); break;
     }
   });
