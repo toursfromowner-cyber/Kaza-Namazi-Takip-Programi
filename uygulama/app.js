@@ -713,7 +713,7 @@
           '<br>Böyle bir dönem yoksa hiçbir şey ekleme, bu adımı geç.</div>' +
           '<div id="donemler" style="width:100%"></div><button type="button" class="cerceve" id="donem-ekle">+ Namaz kıldığım dönemi ekle</button></div>' +
         '<div class="hata" id="kurulum-hata" role="alert"></div>' +
-        '<button type="button" class="lacivert" id="hesapla">Hesapla</button>' +
+        '<button type="button" class="canli" id="hesapla">Hesapla</button>' +
         (p ? '<button type="button" class="cerceve" id="vazgec">Vazgeç</button>' : '') +
       '</form><aside class="kart sari" aria-label="Hesap sonucu" hidden><h2>Sonuç</h2><div id="sonuc"></div>' +
         '<button class="lacivert" id="basla">' + (p ? 'Kaydet' : 'Takibe başla') + '</button>' +
