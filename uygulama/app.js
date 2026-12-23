@@ -713,9 +713,10 @@
           '<br>Böyle bir dönem yoksa hiçbir şey ekleme, bu adımı geç.</div>' +
           '<div id="donemler" style="width:100%"></div><button type="button" class="cerceve" id="donem-ekle">+ Namaz kıldığım dönemi ekle</button></div>' +
         '<div class="hata" id="kurulum-hata" role="alert"></div>' +
-      '</form><aside class="kart sari" aria-label="Hesap sonucu"><h2>Sonuç</h2><div id="sonuc"></div>' +
+        '<button type="button" class="lacivert" id="hesapla">Hesapla</button>' +
+        (p ? '<button type="button" class="cerceve" id="vazgec">Vazgeç</button>' : '') +
+      '</form><aside class="kart sari" aria-label="Hesap sonucu" hidden><h2>Sonuç</h2><div id="sonuc"></div>' +
         '<button class="lacivert" id="basla">' + (p ? 'Kaydet' : 'Takibe başla') + '</button>' +
-        (p ? '<button class="cerceve" id="vazgec">Vazgeç</button>' : '') +
         '<div class="ipucu" style="color:inherit">' + (kullanici ? 'Kayıtların hesabına da kaydedilir.' : 'Kayıtların yalnız bu cihazda durur. Tarayıcı verisi silinirse ya da cihaz değişirse kaybolur; ara sıra Ayarlar’dan yedek al.') + '</div>' +
       '</aside></div>';
 
@@ -727,7 +728,7 @@
       satir.innerHTML = '<label class="alan">Başlangıç<input type="date" class="bas" min="1900-01-01" max="' + s.aktif + '"></label>' +
         '<label class="alan">Bitiş<input type="date" class="bit" min="1900-01-01" max="' + s.aktif + '"></label><button type="button" class="cerceve">Kaldır</button>';
       if (d) { $('.bas', satir).value = d.bas; $('.bit', satir).value = d.bit; }
-      $('button', satir).addEventListener('click', function () { satir.remove(); guncelle(); });
+      $('button', satir).addEventListener('click', function () { satir.remove(); degisti(); });
       $('#donemler').appendChild(satir);
     }
 
@@ -747,7 +748,7 @@
     /* Formu okur. Sorun varsa {hata}, yoksa {profil, donemler}. */
     function topla() {
       var dogum = form.elements.dogum.value;
-      if (isNaN(H.gunNo(dogum))) return { hata: 'Önce yukarıdaki 1. adımda doğum tarihini seç.' };
+      if (isNaN(H.gunNo(dogum))) return { hata: 'Önce 1. adımda doğum tarihini seç.' };
       if (dogum < '1900-01-01' || dogum > bugun()) return { hata: 'Doğum tarihi 1900 ile bugün arasında olmalı.' };
       var adet = 6, dongu = 28, lohusa = 0;
       if (s.cinsiyet === 'kadin') {
@@ -772,11 +773,18 @@
       };
     }
 
-    function guncelle() {
-      var t = topla();
+    /* Bilgiler değişince eski sonuç gizlenir; yenisi "Hesapla" ile görünür. */
+    function degisti() {
+      $('aside', ekranEl).hidden = true;
       $('#kurulum-hata').textContent = '';
+    }
+
+    function hesapla() {
+      var t = topla();
+      degisti();
       if (t.hata) {
-        $('#sonuc').innerHTML = '<p><b>Borcun burada kendiliğinden hesaplanacak.</b></p><p>↑ ' + t.hata + '</p>';
+        $('#kurulum-hata').textContent = t.hata;
+        $('#kurulum-hata').scrollIntoView({ block: 'center' });
         return;
       }
       var h = H.borcHesapla(t.profil, t.donemler);
@@ -786,6 +794,8 @@
         satir('Kıldığın gün', sayi(h.kilinmisGun)) + satir('Borçlu gün', sayi(h.borcluGun)) + satir('Günlük rekat', h.gunluk) +
         '<p>Borçlu gün × ' + h.gunluk + ' rekat. Bu bir tahmindir.</p>' +
         (h.borc ? '<p>Gözün korkmasın. Günde 40 rekatla ' + (h.borc / 40 / 365.25).toFixed(1).replace('.', ',') + ' yılda biter.</p>' : '');
+      $('aside', ekranEl).hidden = false;
+      $('aside', ekranEl).scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     form.addEventListener('click', function (e) {
@@ -795,16 +805,17 @@
         s.cinsiyet = b.dataset.cins;
         s.yas = s.cinsiyet === 'kadin' ? 9 : 12;
         yasSecildi = false;
-        yaslariCiz(); guncelle();
+        yaslariCiz(); degisti();
       } else if (b.dataset.yas) {
         s.yas = +b.dataset.yas; yasSecildi = true;
-        yaslariCiz(); guncelle();
+        yaslariCiz(); degisti();
         $('[data-yas="' + s.yas + '"]', form).focus();
       }
     });
-    form.addEventListener('input', guncelle);
+    form.addEventListener('input', degisti);
     form.addEventListener('submit', function (e) { e.preventDefault(); });
-    $('#donem-ekle').addEventListener('click', function () { donemEkle(); guncelle(); });
+    $('#donem-ekle').addEventListener('click', function () { donemEkle(); degisti(); });
+    $('#hesapla').addEventListener('click', hesapla);
     $('#basla').addEventListener('click', function () {
       var t = topla();
       if (t.hata) { $('#kurulum-hata').textContent = t.hata; $('#kurulum-hata').scrollIntoView({ block: 'center' }); return; }
@@ -816,7 +827,6 @@
 
     veri.donemler.forEach(donemEkle);
     yaslariCiz();
-    guncelle();
   }
 
   /* ---------- çizim ve gezinme ---------- */
