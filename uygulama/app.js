@@ -619,14 +619,16 @@
           }).join('') + '</div></div>' +
         '<div class="ayar"><div><h2>Vitir namazı</h2><div class="soluk">Açıkken günlük borç 20, kapalıyken 17 rekat hesaplanır.</div></div>' +
           '<button class="' + (p.vitir ? 'turkuaz' : '') + '" data-is="vitir" data-f="vitir" aria-pressed="' + p.vitir + '">' + (p.vitir ? 'Açık' : 'Kapalı') + '</button></div>' +
-        '<div class="ayar"><div><h2>Bilgilerim</h2><div class="soluk">Doğum tarihi, ergenlik yaşı ve kıldığın dönemler</div></div><button class="mavi-dugme" data-is="kurulum">Düzelt</button></div>' +
+        '<div class="ayar"><div><h2>Borcumu yeniden hesapla</h2><div class="soluk">Doğum tarihi, ergenlik yaşı ve kıldığın dönemleri düzelt. Girdiğin kayıtlar silinmez.</div></div><button class="mavi-dugme" data-is="kurulum">Yeniden hesapla</button></div>' +
         '<div class="ayar"><div><h2>Yedek dosyası</h2><div class="soluk">' + (kullanici ? 'Kayıtların hesabında da durur; bu dosya ek bir kopyadır.' : 'Kayıtların bu cihazda durur. Telefona geçerken bu dosyayı kullanırsın.') + '<br>' +
           (veri.sonYedek ? 'Son yedek: ' + tarihYaz(veri.sonYedek) : 'Henüz yedek almadın.') + '</div></div>' +
           '<div class="satir"><button class="sari-dugme" data-is="indir" data-f="indir">Yedek indir</button><button class="cerceve" data-is="yukle">Yedek yükle</button>' +
           '<input type="file" id="dosya" accept=".json,application/json" hidden></div></div>' +
       '</section>' +
-      '<section class="kart pembe satir" style="justify-content:space-between"><div style="flex:1 1 280px"><h2>' + (kullanici ? 'Hesabımı ve verilerimi sil' : 'Verilerimi sil') + '</h2><div>Bütün kayıtların kalıcı olarak silinir, geri alınamaz.</div></div>' +
-        '<button class="cerceve" data-is="herseyi-sil">Sil</button></section>';
+      '<section class="kart pembe satir" style="justify-content:space-between"><div style="flex:1 1 280px"><h2>Verilerimi sıfırla</h2><div>Bütün kayıtların ve bilgilerin silinir, baştan hesaplarsın.' + (kullanici ? ' Hesabın açık kalır.' : '') + ' Geri alınamaz.</div></div>' +
+        '<button class="cerceve" data-is="sifirla">Sıfırla</button></section>' +
+      (kullanici ? '<section class="kart pembe satir" style="justify-content:space-between"><div style="flex:1 1 280px"><h2>Hesabımı sil</h2><div>Hesabın ve bütün kayıtların kalıcı olarak silinir, geri alınamaz.</div></div>' +
+        '<button class="cerceve" data-is="herseyi-sil">Hesabı sil</button></section>' : '');
 
     $('#dosya').addEventListener('change', function (e) {
       var d = e.target.files[0];
@@ -661,22 +663,27 @@
     okuyucu.readAsText(dosya);
   }
 
-  function herseyiSil() {
-    if (kullanici) {
-      onayla('Hesabın silinsin mi?', 'Hesabın, bilgilerin ve ' + sayi(veri.kayitlar.length) + ' kaydın sunucudan ve bu cihazdan kalıcı olarak silinir. Geri alınamaz.', 'Evet, sil', function () {
-        G.istek('DELETE', 'hesap').then(function (y) {
-          if (y.durum === 200) cihazdanKaldir();
-          else uyar('Silinemedi', 'Sunucuya ulaşılamadı. Hiçbir şey silinmedi.');
-        });
-      });
-      return;
-    }
-    onayla('Bütün veriler silinsin mi?', 'Bilgilerin ve ' + sayi(veri.kayitlar.length) + ' kaydın kalıcı olarak silinir. Geri alınamaz.', 'Evet, sil', function () {
-      localStorage.removeItem(ANAHTAR);
-      if (!sahte) localStorage.removeItem('kaza-deneme');
-      veri = D.bos(); sonId = null; secilenTarih = null; mod = 'kildim'; eskiKalan = eskiHalka = eskiYuzde = null;
-      localStorage.removeItem('kaza-misafir'); misafir = false;
+  /* Kayıtları ve bilgileri siler, kurulum ekranından baştan başlatır. Hesap silinmez. */
+  function sifirla() {
+    onayla('Veriler sıfırlansın mı?', 'Bilgilerin ve ' + sayi(veri.kayitlar.length) + ' kaydın silinir' +
+      (kullanici ? ' (hesabından ve diğer cihazlarından da)' : '') + '. Geri alınamaz. İstersen önce yedek indir.', 'Evet, sıfırla', function () {
+      veri = D.bos(); sonId = null; eskiKalan = eskiHalka = eskiYuzde = null;
+      if (kullanici) yaz(); // boş veri sunucuya da gider
+      else {
+        localStorage.removeItem(ANAHTAR);
+        if (!sahte) localStorage.removeItem('kaza-deneme');
+      }
       git('bugun');
+    });
+  }
+
+  /* Yalnız hesapla girişte: hesabı tamamen siler. */
+  function herseyiSil() {
+    onayla('Hesabın silinsin mi?', 'Hesabın, bilgilerin ve ' + sayi(veri.kayitlar.length) + ' kaydın sunucudan ve bu cihazdan kalıcı olarak silinir. Geri alınamaz.', 'Evet, sil', function () {
+      G.istek('DELETE', 'hesap').then(function (y) {
+        if (y.durum === 200) cihazdanKaldir();
+        else uyar('Silinemedi', 'Sunucuya ulaşılamadı. Hiçbir şey silinmedi.');
+      });
     });
   }
 
@@ -901,6 +908,7 @@
       case 'indir': indir(); break;
       case 'yukle': $('#dosya').click(); break;
       case 'yukle-bozuk': $('#dosya-bozuk').click(); break;
+      case 'sifirla': sifirla(); break;
       case 'herseyi-sil': herseyiSil(); break;
       case 'cikis': cikisYap(); break;
       case 'giris-ac': girisEkraninaDon(); break;
