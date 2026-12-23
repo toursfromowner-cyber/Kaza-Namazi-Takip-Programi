@@ -203,7 +203,6 @@
   }
 
   function misafirDevam() {
-    try { localStorage.setItem('kaza-misafir', '1'); } catch (e) { yazilamadi = true; }
     misafir = true;
     ANAHTAR = 'kaza-takip';
     oku();
@@ -211,7 +210,6 @@
   }
 
   function girisEkraninaDon() {
-    localStorage.removeItem('kaza-misafir');
     misafir = false;
     veri = D.bos();
     ciz();
@@ -232,7 +230,6 @@
   }
 
   function hesabiAc(ad) {
-    localStorage.removeItem('kaza-misafir');
     misafir = false;
     kullanici = ad;
     ANAHTAR = 'kaza-takip:' + ad;
@@ -274,7 +271,6 @@
 
   function baslat() {
     if (!hesapli) { oku(); ciz(); return; }
-    if (localStorage.getItem('kaza-misafir')) { misafir = true; oku(); ciz(); return; }
     ekranEl.textContent = 'Yükleniyor…';
     G.istek('GET', 'ben').then(function (y) {
       if (y.durum === 200) return hesabiAc(y.veri.kullaniciAdi);
@@ -837,9 +833,7 @@
   function cizHesapCubugu() {
     $('#hesap-cubugu').innerHTML = kullanici
       ? '<span>' + kullanici + '</span><button class="cerceve" data-is="cikis" data-f="cubuk-cikis">Çıkış yap</button>'
-      : misafir ? '<span>Kayıtsız kullanım</span>' +
-        // Kurulum (hesaplama) ekranında hesaba geçiş düğmesi.
-        (!veri.profil || ekran === 'kurulum' ? '<button class="cerceve" data-is="giris-ac" data-f="cubuk-giris">Giriş yap / Hesap aç</button>' : '') : '';
+      : misafir ? '<span>Kayıtsız kullanım</span><button class="cerceve" data-is="giris-ac" data-f="cubuk-giris">Giriş yap / Hesap aç</button>' : '';
   }
 
   function ciz() {
