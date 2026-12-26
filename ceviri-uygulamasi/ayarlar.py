@@ -7,6 +7,10 @@ from yol import VERI
 
 DOSYA = VERI / "ayarlar.json"
 DILLER = {"en": "İngilizce", "de": "Almanca"}
+# Almanca paketi olmayan kurulumda (küçük paket) seçenek gösterilmez.
+_PAKETLER = Path.home() / ".local" / "share" / "argos-translate" / "packages"
+if not any(_PAKETLER.glob("translate-de_en*")):
+    del DILLER["de"]
 
 
 def oku():
