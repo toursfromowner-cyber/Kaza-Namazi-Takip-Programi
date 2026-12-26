@@ -1,6 +1,7 @@
 """dist\\EkrandanCeviri\\EkrandanCeviri.exe dosyasını üretir."""
 
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -30,14 +31,25 @@ secenekler = [
 for paket in ("argostranslate", "stanza", "spacy", "xx_sent_ud_sm", "winrt"):
     secenekler.append(f"--collect-all={paket}")
 
-# Yeniden derlemede kullanıcının ayarları silinmesin.
+# Açık uygulama dosyaları kilitler; derleme klasörü yarım silinmiş kalır.
+acik = subprocess.run(
+    ["tasklist", "/FI", "IMAGENAME eq EkrandanCeviri.exe", "/NH"],
+    capture_output=True,
+    check=True,
+).stdout
+if b"EkrandanCeviri.exe" in acik:
+    sys.exit("Önce uygulamayı kapatın: TR simgesi, Çıkış.")
+
+# Yeniden derlemede ayarlar silinmesin. Yedek derlemeden önce diske yazılır,
+# böylece derleme yarıda kalsa da kaybolmaz.
 ayar = HEDEF / "ayarlar.json"
-eski_ayar = ayar if ayar.exists() else KLASOR / "ayarlar.json"
-yedek = eski_ayar.read_bytes() if eski_ayar.exists() else None
+yedek = KLASOR / "ayarlar.json"
+if ayar.exists():
+    shutil.copy(ayar, yedek)
 
 PyInstaller.__main__.run(secenekler)
 
-if yedek is not None:
-    ayar.write_bytes(yedek)
+if yedek.exists():
+    shutil.copy(yedek, ayar)
 shutil.copy(ICO, HEDEF / "simge.ico")
 print("Hazır:", HEDEF / "EkrandanCeviri.exe")

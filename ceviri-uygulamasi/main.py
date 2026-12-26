@@ -82,6 +82,8 @@ class Uygulama:
 
         self.secici = Secici()
         self.secici.secildi.connect(self._secildi)
+        self.secici.vazgecildi.connect(self._vazgecildi)
+        self.pencere_acikti = False
 
         self.tepsi = QSystemTrayIcon(simge())
         menu = QMenu()
@@ -101,7 +103,8 @@ class Uygulama:
 
     def sec(self):
         if self.secici.ortuler:
-            return  # zaten kutu çiziliyor
+            self.secici.vazgec()  # kısayola ikinci kez basmak moddan çıkarır
+            return
         if QApplication.activeModalWidget():
             self.uyar("Önce açık olan pencereyi kapatın.")
             return
@@ -109,8 +112,13 @@ class Uygulama:
             self.uyar("Önceki çeviri sürüyor, biraz bekleyin.")
             return
         # Sonuç penceresi görüntüye girmesin diye gizlenip kısaca beklenir.
+        self.pencere_acikti = self.pencere.isVisible()
         self.pencere.hide()
         QTimer.singleShot(250, self._ortuyu_ac)
+
+    def _vazgecildi(self):
+        if self.pencere_acikti:
+            self.pencere.show()  # önceki çeviri kaybolmasın
 
     def _ortuyu_ac(self):
         if not self.secici.ortuler:

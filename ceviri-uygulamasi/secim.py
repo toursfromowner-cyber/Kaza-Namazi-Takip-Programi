@@ -49,6 +49,8 @@ class _Ortu(QWidget):
             self.baslangic = olay.position().toPoint()
             self.kutu = QRect()
             self.update()
+        elif olay.button() == Qt.RightButton:
+            self.secici.vazgec()
 
     def mouseMoveEvent(self, olay):
         if self.baslangic is not None:
@@ -61,8 +63,7 @@ class _Ortu(QWidget):
         self.kutu = self._kutu_yap(olay.position().toPoint())
         self.baslangic = None
         if min(self.kutu.width(), self.kutu.height()) < EN_KUCUK_KENAR:
-            self.kutu = QRect()
-            self.update()
+            self.secici.vazgec()  # kutu çizmeden tıklamak moddan çıkarır
             return
         self.secici.bitir(self.resim.copy(self._gercek_piksel(self.kutu)))
 

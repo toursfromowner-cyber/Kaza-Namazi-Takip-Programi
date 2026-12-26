@@ -1,6 +1,6 @@
 """Sonuç penceresi: asıl metin, çeviri ve Kaydet / Kopyala / Sil düğmeleri."""
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import QEvent, QTimer, Signal
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -76,7 +76,23 @@ class SonucPenceresi(QWidget):
         yerlesim.addWidget(self.durum)
         yerlesim.addLayout(dugmeler)
 
+        self.iletisim_acik = False  # klasör seçme ya da Kayıtlar açıkken
         self.bekle()
+
+    def changeEvent(self, olay):
+        super().changeEvent(olay)
+        if olay.type() == QEvent.ActivationChange and not self.isActiveWindow():
+            QTimer.singleShot(0, self._disari_tiklandiysa_kapat)
+
+    def _disari_tiklandiysa_kapat(self):
+        """Başka bir yere tıklanınca pencere kapanır."""
+        if (
+            self.isVisible()
+            and not self.iletisim_acik
+            and self.dil_kutusu.isEnabled()  # çeviri sürerken kapanmasın
+            and QApplication.activeWindow() is None  # uygulamanın dışı
+        ):
+            self.close()
 
     def bekle(self):
         self.asil.clear()
@@ -118,9 +134,11 @@ class SonucPenceresi(QWidget):
         self.durum.setText(mesaj)
 
     def _klasor_sec(self):
+        self.iletisim_acik = True
         yol = QFileDialog.getExistingDirectory(
             self, "Kayıtlar hangi klasöre yazılsın?"
         )
+        self.iletisim_acik = False
         if yol:
             try:
                 ayarlar.kayit_klasorunu_yaz(yol)
@@ -135,7 +153,9 @@ class SonucPenceresi(QWidget):
         if klasor is None:
             self.durum.setText("Henüz kayıt klasörü seçilmedi.")
             return
+        self.iletisim_acik = True
         KayitlarPenceresi(klasor, self).exec()
+        self.iletisim_acik = False
 
     def _kaydet(self):
         klasor = ayarlar.kayit_klasoru()
