@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+deneme/
+ayarlar.json
+hata.log
+simge.ico
+dist/
+build/
+kurulum/
